@@ -7,21 +7,21 @@ import uuid
 
 class Student(models.Model):
     full_name = models.CharField(max_length=100)
-    registration_number = models.CharField(max_length=50, unique=True)
-    roll_number = models.CharField(max_length=50, unique=True)
+    registration_number = models.CharField(max_length=50, unique=True, blank=True, null=True)
+    roll_number = models.CharField(max_length=50, unique=True, blank=True, null=True)
 
     SEMESTER_CHOICES = [
         ('1', '1st Semester'), ('2', '2nd Semester'), ('3', '3rd Semester'),
         ('4', '4th Semester'), ('5', '5th Semester'), ('6', '6th Semester'),
         ('7', '7th Semester'), ('8', '8th Semester'),
     ]
-    semester = models.CharField(max_length=2, choices=SEMESTER_CHOICES)
+    semester = models.CharField(max_length=2, choices=SEMESTER_CHOICES, blank=True)
 
     GENDER_CHOICES = [('Male', 'Male'), ('Female', 'Female'), ('Other', 'Other')]
-    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, blank=True)
 
-    department = models.CharField(max_length=100)
-    phone_no = models.CharField(max_length=15)
+    department = models.CharField(max_length=100, blank=True)
+    phone_no = models.CharField(max_length=15, blank=True)
     email = models.EmailField(unique=True)
     username = models.CharField(max_length=50, unique=True)
     password = models.CharField(max_length=128)
@@ -45,11 +45,11 @@ class Student(models.Model):
 
 class Teacher(models.Model):
     full_name = models.CharField(max_length=100)
-    employee_id = models.CharField(max_length=50, unique=True)
-    age = models.IntegerField()
-    address = models.TextField()
-    department = models.CharField(max_length=100)
-    phone_no = models.CharField(max_length=15)
+    employee_id = models.CharField(max_length=50, unique=True, blank=True, null=True)
+    age = models.IntegerField(blank=True, null=True)
+    address = models.TextField(blank=True)
+    department = models.CharField(max_length=100, blank=True)
+    phone_no = models.CharField(max_length=15, blank=True)
     email = models.EmailField(unique=True)
     username = models.CharField(max_length=50, unique=True)
     password = models.CharField(max_length=128)
@@ -110,11 +110,9 @@ class Exam(models.Model):
     start_time = models.DateTimeField()
     duration = models.IntegerField(default=60)
     total_marks = models.IntegerField(default=100)
-    target_department = models.CharField(max_length=100, blank=True, help_text="Optional department/class cohort allowed to take this exam")
-    target_semester = models.CharField(max_length=2, blank=True, choices=[('', 'All semesters')] + Student.SEMESTER_CHOICES)
 
-    ai_enabled = models.BooleanField(default=True)
-    face_detection = models.BooleanField(default=True)
+    ai_enabled = models.BooleanField(default=False)
+    face_detection = models.BooleanField(default=False)
     object_detection = models.BooleanField(default=False)
     gaze_tracking = models.BooleanField(default=False)
     question_wise_timer = models.BooleanField(default=False)

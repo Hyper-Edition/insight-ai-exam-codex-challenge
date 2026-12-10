@@ -9,7 +9,7 @@
             <div class="card-header bg-black border-secondary text-center">
                 <i class="fa-solid fa-user-graduate fa-3x" style="color: #ffffff;"></i>
                 <h2 class="h4">Student Login</h2>
-                <p class="text-muted small">Secure access with face verification</p>
+                <p class="text-muted small">Sign in with your account details</p>
             </div>
             <div class="card-body p-4">
                 {% if error %}
@@ -28,7 +28,7 @@
                     </div>
 
                     <!-- FACE RE-VERIFICATION -->
-                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                    {% if require_face_login %}<div class="bg-dark p-3 rounded border border-secondary mb-4">
                         <label class="form-label fw-bold"><i class="fas fa-camera me-2 text-info"></i>Verify your face</label>
                         <div class="text-center">
                             <video id="loginVideo" width="240" height="180" autoplay class="border border-secondary rounded mb-2"></video>
@@ -38,12 +38,12 @@
                             <input type="hidden" name="login_face" id="login_face">
                             <div id="faceFeedback" class="small mt-2"></div>
                         </div>
-                    </div>
+                    </div>{% endif %}
 
 
 
                     <button type="submit" class="btn btn-primary w-100 py-2">
-                        <i class="fas fa-sign-in-alt me-2"></i>Login with Face
+                        <i class="fas fa-sign-in-alt me-2"></i>Sign In
                     </button>
                 </form>
 
@@ -59,7 +59,7 @@
     </div>
 </div>
 
-<script>
+{% if require_face_login %}<script>
     let loginVideo = document.getElementById('loginVideo');
     let loginCanvas = document.createElement('canvas');
     let loginContext = loginCanvas.getContext('2d');
@@ -87,4 +87,5 @@
     }
     window.addEventListener('beforeunload', () => loginStream?.getTracks().forEach(track => track.stop()));
 </script>
+{% endif %}
 {% endblock %}

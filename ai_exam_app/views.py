@@ -7,6 +7,8 @@ import csv
 import hashlib
 import hmac
 import secrets
+import re
+from difflib import SequenceMatcher
 import requests
 import openpyxl
 from datetime import timedelta
@@ -31,7 +33,10 @@ from django.db import IntegrityError, transaction
 from django.template.loader import get_template
 from xhtml2pdf import pisa
 from django.core.mail import send_mail
-import face_recognition
+try:
+    import face_recognition
+except ImportError:
+    face_recognition = None
 from . import models
 import zipfile
 from io import BytesIO
@@ -126,15 +131,12 @@ def ai_score_answer(student_answer, correct_answer, max_marks=10):
     """Return a conservative text-similarity suggestion, scaled to the question."""
     if not student_answer.strip() or not correct_answer.strip():
         return 0
-    try:
-        from sklearn.feature_extraction.text import TfidfVectorizer
-        from sklearn.metrics.pairwise import cosine_similarity
-        vectorizer = TfidfVectorizer()
-        vectors = vectorizer.fit_transform([student_answer, correct_answer])
-        similarity = cosine_similarity(vectors)[0][1]
-        return round(max(0, min(float(max_marks), similarity * max_marks)), 2)
-    except Exception:
-        return 0
+    student_tokens = set(re.findall(r"\w+", student_answer.casefold()))
+    correct_tokens = set(re.findall(r"\w+", correct_answer.casefold()))
+    overlap = len(student_tokens & correct_tokens) / len(student_tokens | correct_tokens) if student_tokens | correct_tokens else 0
+    sequence = SequenceMatcher(None, student_answer.casefold(), correct_answer.casefold()).ratio()
+    similarity = max(overlap, sequence)
+    return round(max(0, min(float(max_marks), similarity * max_marks)), 2)
 
 def get_grade(percentage):
     if percentage >= 90: return 'A'
@@ -741,17 +743,21 @@ def stud_reg(request):
         if len(raw_password) < 8:
             messages.error(request, "Choose a password with at least 8 characters.")
             return redirect("student_registration")
-        face_image = request.POST.get("face_image")
-        if not face_image or not face_image.startswith("data:image"):
-            messages.error(request, "Face capture is mandatory.")
-            return redirect("student_registration")
-
+        face_image = request.POST.get("face_image", "")
         try:
-            image_format, face_bytes = decode_frame_data(face_image)
+            face_bytes = None
+            image_format = "image/jpeg"
+            if face_image:
+                if not face_image.startswith("data:image"):
+                    raise ValueError("The optional face image is invalid.")
+                image_format, face_bytes = decode_frame_data(face_image)
+            if settings.FACE_LOGIN_REQUIRED and not face_bytes:
+                messages.error(request, "This service requires face enrollment to be enabled by an administrator.")
+                return redirect("student_registration")
             student = models.Student(
                 full_name=request.POST.get("full_name"),
-                registration_number=request.POST.get("registration_number"),
-                roll_number=request.POST.get("roll_number"),
+                registration_number=request.POST.get("registration_number", "").strip() or None,
+                roll_number=request.POST.get("roll_number", "").strip() or None,
                 semester=request.POST.get("semester"),
                 gender=request.POST.get("gender"),
                 department=request.POST.get("department"),
@@ -762,10 +768,11 @@ def stud_reg(request):
             student.set_password(raw_password)
             student.save()
 
-            ext = image_format.split("/")[-1]
-            student.face_image = ContentFile(face_bytes, name=f"face_{student.username}.{ext}")
-            student.profile_image = ContentFile(face_bytes, name=f"profile_{student.username}.{ext}")
-            student.save()
+            if face_bytes:
+                ext = image_format.split("/")[-1]
+                student.face_image = ContentFile(face_bytes, name=f"face_{student.username}.{ext}")
+                student.profile_image = ContentFile(face_bytes, name=f"profile_{student.username}.{ext}")
+                student.save(update_fields=["face_image", "profile_image"])
 
             messages.success(request, "Registration successful! Please login.")
             return redirect("student_login")
@@ -792,10 +799,18 @@ def teach_reg(request):
             messages.error(request, "Choose a password with at least 8 characters.")
             return redirect("teacher_registration")
         try:
+            age_value = request.POST.get("age", "").strip()
+            age = int(age_value) if age_value else None
+            if age is not None and not 18 <= age <= 120:
+                raise ValueError
+        except ValueError:
+            messages.error(request, "Enter a valid age, or leave it blank.")
+            return redirect("teacher_registration")
+        try:
             teacher = models.Teacher(
                 full_name=request.POST.get("full_name"),
-                employee_id=request.POST.get("employee_id"),
-                age=request.POST.get("age"),
+                employee_id=request.POST.get("employee_id", "").strip() or None,
+                age=age,
                 address=request.POST.get("address"),
                 department=request.POST.get("department"),
                 phone_no=request.POST.get("phone_no"),
@@ -842,39 +857,30 @@ def stud_login(request):
         if student.is_blocked:
             return render(request, "student_login.html", {"error": "Your account has been blocked.", "next": next_url})
 
-        if not student.face_image:
-            return render(request, "student_login.html", {"error": "No face enrolled. Contact administrator.", "next": next_url})
-
-        if not login_face:
-            return render(request, "student_login.html", {"error": "Face capture required.", "next": next_url})
-
-        temp_path = None
-        try:
-            _, frame_bytes = decode_frame_data(login_face)
-            with tempfile.NamedTemporaryFile(suffix='.jpg', delete=False) as tmp:
-                tmp.write(frame_bytes)
-                temp_path = tmp.name
-
-            known_image = face_recognition.load_image_file(student.face_image.path)
-            known_encodings = face_recognition.face_encodings(known_image)
-            if not known_encodings:
-                return render(request, "student_login.html", {"error": "No face found in enrollment image.", "next": next_url})
-
-            unknown_image = face_recognition.load_image_file(temp_path)
-            unknown_encodings = face_recognition.face_encodings(unknown_image)
-
-            if not unknown_encodings:
-                return render(request, "student_login.html", {"error": "No face detected in captured image.", "next": next_url})
-
-            match = face_recognition.compare_faces([known_encodings[0]], unknown_encodings[0])[0]
-            if not match:
-                return render(request, "student_login.html", {"error": "Face verification failed.", "next": next_url})
-
-        except Exception as e:
-            return render(request, "student_login.html", {"error": "Face recognition could not complete. Please try again.", "next": next_url})
-        finally:
-            if temp_path and os.path.exists(temp_path):
-                os.unlink(temp_path)
+        if settings.FACE_LOGIN_REQUIRED:
+            if not face_recognition:
+                return render(request, "student_login.html", {"error": "Face verification is unavailable on this host. Ask the administrator to disable it.", "next": next_url})
+            if not student.face_image or not login_face:
+                return render(request, "student_login.html", {"error": "Face capture and enrollment are required for this service.", "next": next_url})
+            temp_path = None
+            try:
+                _, frame_bytes = decode_frame_data(login_face)
+                with tempfile.NamedTemporaryFile(suffix='.jpg', delete=False) as tmp:
+                    tmp.write(frame_bytes)
+                    temp_path = tmp.name
+                known_image = face_recognition.load_image_file(student.face_image.path)
+                known_encodings = face_recognition.face_encodings(known_image)
+                unknown_image = face_recognition.load_image_file(temp_path)
+                unknown_encodings = face_recognition.face_encodings(unknown_image)
+                if not known_encodings or not unknown_encodings:
+                    return render(request, "student_login.html", {"error": "Face verification could not read both images. Try again.", "next": next_url})
+                if not face_recognition.compare_faces([known_encodings[0]], unknown_encodings[0])[0]:
+                    return render(request, "student_login.html", {"error": "Face verification failed.", "next": next_url})
+            except Exception:
+                return render(request, "student_login.html", {"error": "Face recognition could not complete. Please try again.", "next": next_url})
+            finally:
+                if temp_path and os.path.exists(temp_path):
+                    os.unlink(temp_path)
 
         request.session["username"] = student.username
         request.session["role"] = "student"
@@ -1021,9 +1027,7 @@ def student_dashboard(request):
     student = get_object_or_404(models.Student, username=request.session["username"])
     now = timezone.now()
     completed_exam_ids = models.ExamAttempt.objects.filter(student=student, completed=True).values_list("exam_id", flat=True)
-    available_exams = models.Exam.objects.filter(is_published=True, is_disabled=False).filter(
-        models.Q(target_department="") | models.Q(target_department__iexact=student.department)
-    ).filter(models.Q(target_semester="") | models.Q(target_semester=student.semester)).exclude(id__in=completed_exam_ids)
+    available_exams = models.Exam.objects.filter(is_published=True, is_disabled=False).exclude(id__in=completed_exam_ids)
     active_exams = [e for e in available_exams if e.is_active()]
     upcoming_exams = available_exams.filter(start_time__gt=now).order_by("start_time")[:5]
     next_exam = upcoming_exams.first()
@@ -1255,10 +1259,8 @@ def create_exam(request):
             teacher=teacher,
             duration=duration,
             start_time=scheduled_start,
-            target_department=request.POST.get("target_department", "").strip()[:100],
-            target_semester=request.POST.get("target_semester", "").strip(),
-            ai_enabled=checkbox_to_bool(request.POST.get("ai_enabled")),
-            face_detection=checkbox_to_bool(request.POST.get("face_detection")),
+            ai_enabled=settings.VISION_FEATURES_ENABLED and checkbox_to_bool(request.POST.get("ai_enabled")),
+            face_detection=settings.VISION_FEATURES_ENABLED and checkbox_to_bool(request.POST.get("face_detection")),
             object_detection=checkbox_to_bool(request.POST.get("object_detection")),
             gaze_tracking=checkbox_to_bool(request.POST.get("gaze_tracking")),
             question_wise_timer=checkbox_to_bool(request.POST.get("question_wise_timer")),
@@ -1819,11 +1821,6 @@ def evaluation(request, attempt_id):
     })
 
 # ==================== STUDENT: EXAM TAKING ====================
-def student_can_take_exam(student, exam):
-    return (not exam.target_department or exam.target_department.casefold() == student.department.casefold()) and (
-        not exam.target_semester or exam.target_semester == student.semester
-    )
-
 @require_role("student")
 def enter_exam_code(request):
     if request.method == "POST":
@@ -1837,8 +1834,6 @@ def enter_exam_code(request):
             if not exam.is_published or exam.is_disabled:
                 return render(request, "enter_exam_code.html", {"error": "Exam not available."})
             student = models.Student.objects.get(username=request.session["username"])
-            if not student_can_take_exam(student, exam):
-                return render(request, "enter_exam_code.html", {"error": "This exam is assigned to a different class or department."})
             attempt = models.ExamAttempt.objects.filter(student=student, exam=exam).first()
             if attempt and attempt.completed:
                 return render(request, "enter_exam_code.html", {"error": "You have already completed this exam."})
@@ -1856,8 +1851,6 @@ def exam_page(request, exam_id):
         exam.save()
         return render(request, "exam.html", {"error": "This exam has expired.", "exam": exam})
     student = get_object_or_404(models.Student, username=request.session["username"])
-    if not student_can_take_exam(student, exam):
-        return render(request, "exam.html", {"error": "This exam is assigned to a different class or department.", "exam": exam})
     if not exam.is_active():
         return render(request, "exam.html", {
             "error": "This exam is no longer active.",
@@ -1883,8 +1876,6 @@ def exam_page(request, exam_id):
 def autosave_exam_answer(request, exam_id):
     exam = get_object_or_404(models.Exam, id=exam_id, is_published=True, is_disabled=False)
     student = get_object_or_404(models.Student, username=request.session["username"])
-    if not student_can_take_exam(student, exam):
-        return JsonResponse({"error": "This exam is assigned to a different class or department."}, status=403)
     try:
         payload = json.loads(request.body.decode("utf-8"))
         question_id = int(payload.get("question_id"))
@@ -1965,9 +1956,7 @@ def exam_list(request):
     student = get_object_or_404(models.Student, username=request.session["username"])
     now = timezone.now()
     completed_ids = models.ExamAttempt.objects.filter(student=student, completed=True).values_list("exam_id", flat=True)
-    exams = models.Exam.objects.filter(is_published=True, is_disabled=False).filter(
-        Q(target_department="") | Q(target_department__iexact=student.department)
-    ).filter(Q(target_semester="") | Q(target_semester=student.semester)).exclude(id__in=completed_ids).order_by("start_time")
+    exams = models.Exam.objects.filter(is_published=True, is_disabled=False).exclude(id__in=completed_ids).order_by("start_time")
     total = exams.count()
     active = sum(1 for e in exams if e.is_active())
     upcoming = exams.filter(start_time__gt=now).count()
@@ -2239,6 +2228,8 @@ def detect_gaze(request):
 @require_POST
 @require_role("student")
 def detect_multiple_faces(request):
+    if not face_recognition:
+        return JsonResponse({"error": "Face detection is not installed on this host."}, status=503)
     if request.method == "POST":
         try:
             data = json.loads(request.body)

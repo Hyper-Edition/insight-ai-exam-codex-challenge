@@ -81,7 +81,6 @@
                     <th>Code</th>
                     <th>Date & Time</th>
                     <th>Duration</th>
-                    <th>Assigned class</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -93,7 +92,6 @@
                     <td><span class="badge bg-secondary">{{ exam.exam_code }}</span></td>
                     <td>{{ exam.start_time|date:"M d, Y - g:i A" }}</td>
                     <td>{{ exam.duration }} min</td>
-                    <td><span class="small text-muted">{{ exam.target_department|default:"All classes" }}{% if exam.target_semester %} · Sem {{ exam.target_semester }}{% endif %}</span></td>
                     <td>
                         {% if exam.is_disabled %}
                             <span class="badge bg-danger">Disabled</span>
@@ -144,7 +142,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="7" class="text-center text-muted">You haven't created any exams yet.</td>
+                    <td colspan="6" class="text-center text-muted">You haven't created any exams yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>

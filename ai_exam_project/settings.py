@@ -27,6 +27,9 @@ if not SECRET_KEY:
     SECRET_KEY = 'insight-local-development-key-change-before-deployment'
 
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get('ALLOWED_HOSTS', '').split(',') if host.strip()]
+render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if render_hostname and render_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_hostname)
 if DEBUG and not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 
@@ -73,6 +76,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'ai_exam_app.context_processors.runtime_features',
             ],
         },
     },
@@ -161,13 +165,16 @@ TEACHER_EXAM_PRICE_PAISE = int(os.environ.get('TEACHER_EXAM_PRICE_PAISE', '9900'
 TEACHER_MONTHLY_PRICE_PAISE = int(os.environ.get('TEACHER_MONTHLY_PRICE_PAISE', '49900'))
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
 OPENAI_MODEL = os.environ.get('OPENAI_MODEL', 'gpt-5.4-mini')
+REQUIRE_FACE_LOGIN = os.environ.get('REQUIRE_FACE_LOGIN', 'false').lower() in {'true', '1', 'yes'}
+VISION_FEATURES_ENABLED = os.environ.get('VISION_FEATURES_ENABLED', 'false').lower() in {'true', '1', 'yes'}
+FACE_LOGIN_REQUIRED = REQUIRE_FACE_LOGIN and VISION_FEATURES_ENABLED
 
 # =========================
 # SECURITY HARDENING (Production)
 # =========================
 
 CSRF_TRUSTED_ORIGINS = [
-    f"https://{host}" for host in ALLOWED_HOSTS if host
+    f"https://{'*' if host.startswith('.') else ''}{host}" for host in ALLOWED_HOSTS if host
 ]
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
