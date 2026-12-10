@@ -1,31 +1,39 @@
-# Build with Codex evidence pack
+# INSIGHT · Codex challenge evidence pack
 
-Use this checklist to record what actually happened during the project. Add screenshots, commit links, and concise outcomes as each stage is completed. Do not mark a stage complete without evidence.
+This page is the project's evidence index. Keep claims tied to code, commit history, CI runs, and screenshots; update statuses as new evidence becomes available. Do not include API keys, payment credentials, or student data.
 
-## Project
+## Submission details
 
-- Name: INSIGHT · AI-assisted online exams
-- Repository: https://github.com/Hyper-Edition/insight-ai-exam-codex-challenge
-- Problem: teachers need a simple way to create, share, monitor, and review online exams; students need direct exam access and a reliable result history.
-- Models and reasoning effort: record the exact model and effort shown by the Codex session used for each major stage.
+- **Project:** INSIGHT · AI-assisted online exams
+- **Public repository:** https://github.com/Hyper-Edition/insight-ai-exam-codex-challenge
+- **Problem:** people who teach or train need to create and share exams with a broad audience; learners need a straightforward way to join and review results.
+- **Workshop attendance date:** not available in this workspace; enter the date shown on the user's workshop registration before submitting.
+- **Codex account email:** `abdurrahmanibnebrahim24@gmail.com` (provided in the submission form).
+- **Codex model / reasoning effort:** GPT-6 for this current work; the session does not expose a reasoning-effort value. Add the exact model and effort shown in the Codex session for earlier project stages if the submission requires them.
+- **Live release:** the free Render build for the full face-recognition stack failed because the build exceeded Render's 8 GB memory limit. Use the documented local runnable setup until a compatible host is configured; do not submit the Render URL as a working release.
 
 ## Lifecycle evidence
 
-| Stage | Evidence to add | Status |
+| Required stage | Work and evidence | Status |
 | --- | --- | --- |
-| Understand | Problem notes, existing-system inventory, and user workflows | In progress |
-| Plan | Feature plan and architecture decision | In progress |
-| Set up | Repository, `AGENTS.md`, local setup notes | In progress |
-| Build | Commits and screenshots of implemented teacher/student flows | In progress |
-| Test | Test cases and recorded results | Not recorded yet |
-| Debug | Reproduction notes and fixes, if needed | Not recorded yet |
-| Review | Review findings and resolved issues | Not recorded yet |
-| Ship | Public repository, release or live URL, and final walkthrough | Not recorded yet |
+| Understand | The project brief defined teacher and student workflows, open access for different audiences, exam sharing, score history, and a 10-exam teacher trial. The existing repository was inventoried before adapting it. | Complete; brief and repository history are the evidence. |
+| Plan | `AGENTS.md`, the project map in `README.md`, and [architecture.svg](architecture.svg) describe the app boundaries and integration choices. | Complete; repository files. |
+| Build | Existing Django teacher/student workflows, exam sharing, AI question drafting, billing, and original proctoring signals are retained in the public challenge repository. Deployment fixes and feature restoration are recorded in commits including [a3e4b71](https://github.com/Hyper-Edition/insight-ai-exam-codex-challenge/commit/a3e4b71) and [6d6138d](https://github.com/Hyper-Edition/insight-ai-exam-codex-challenge/commit/6d6138d). | Complete for the repository build; full proctoring deployment remains blocked by the free host's build-memory cap. |
+| Test | Django tests cover share-code creation, exam active windows, mark totals, public homepage access, and teacher/student route boundaries. Local run: `python manage.py test` passed all 8 tests; `python manage.py check` passed with no issues. CI is configured in `.github/workflows/ci.yml`. | Local checks passed; record the first GitHub Actions run URL here after it completes. |
+| Review | Reviewed role checks, server-side secrets, billing signature requirements, trial behavior, proctoring caveats, deployment variables, and hosting constraints. | In progress; attach a code-review report or review PR before claiming completion. |
+| Document | Setup, optional service keys, hosting behavior, architecture, tests, and known limitations are documented in `README.md`, `AGENTS.md`, and this evidence pack. | Complete. |
+| Ship | Public source and history are available at the repository URL. The attempted free Render deployment could not build the dlib stack, and no live working release has been verified. | Source shipped; runnable local release documented; live deployment blocked. |
+| Automate | GitHub Actions is configured to run Django tests and configuration checks on each push and pull request. | Workflow configured; attach a successful workflow run URL after CI completes. |
 
-## Evidence log
+## Reproducible local run
 
-For each entry, record the date, lifecycle stage, Codex model, reasoning effort, prompt or task summary, result, and a screenshot or commit URL. Blur personal information and secrets before submission.
+Follow the [README setup instructions](../README.md#local-setup) to create the supported Python environment and run migrations. The local app uses SQLite by default. OpenAI question drafting and Razorpay checkout need separate server-side credentials; neither is simulated when credentials are absent.
 
-| Date | Stage | Model / effort | Result and evidence link |
-| --- | --- | --- | --- |
-| Add entries as work is completed |  |  |  |
+## Evidence to attach before submission
+
+1. Replace the workshop attendance date above with the actual date.
+2. Add a screenshot of teacher exam creation and the generated share code, with any personal data removed.
+3. Add a screenshot of the student exam flow and score history using test accounts.
+4. Add the passing GitHub Actions run link and a completed code-review reference.
+5. Confirm that the submission's runnable release link opens on a clean machine. The current Render URL does not meet this check.
+6. Record model and reasoning effort for each major stage from the corresponding Codex sessions; do not infer missing values.

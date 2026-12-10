@@ -56,6 +56,23 @@ The repository includes a Render Blueprint in `render.yaml`. It installs the ful
 
 Render's free web service sleeps after inactivity. Its free PostgreSQL database expires after 30 days, and local media files (including face-enrollment photos and alert screenshots) are temporary. Use durable private media storage and a persistent database before collecting real user data. Email notifications use the optional SMTP settings in `.env.example`.
 
+## Tests and continuous integration
+
+The focused Django test suite covers exam sharing codes, active exam windows, mark totals, public access, and teacher/student role boundaries. Run it with the full local dependencies installed:
+
+```powershell
+python manage.py test
+python manage.py check
+```
+
+GitHub Actions runs those checks for every push and pull request using the lightweight test dependencies in `requirements-ci.txt`. That CI job does not install the optional computer-vision packages; the full local and deployment dependency files remain the source of truth for proctoring.
+
+## Challenge submission materials
+
+- Public source and commit history: <https://github.com/Hyper-Edition/insight-ai-exam-codex-challenge>
+- Codex lifecycle evidence pack: [docs/CODEX_EVIDENCE.md](docs/CODEX_EVIDENCE.md)
+- Runnable release: follow [Local setup](#local-setup). The current free Render deployment cannot build the full dlib face-recognition stack within its memory limit, so the live URL is not presented as a working release.
+
 ## Project map
 
 ```text
