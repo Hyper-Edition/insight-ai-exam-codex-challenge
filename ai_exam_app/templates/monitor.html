@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Live monitoring · {{ exam.title }}{% endblock %}
+{% block content %}
+<section class="monitor-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <p class="text-uppercase small text-primary fw-semibold mb-2">Live exam room</p>
+            <h1 class="h2 mb-2">{{ exam.title }}</h1>
+            <p class="mb-0">Exam code <span class="badge bg-dark">{{ exam.exam_code }}</span> · {{ exam.duration }} minutes</p>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <span id="connection-status" class="badge bg-secondary">Connecting…</span>
+            <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-secondary">Back to dashboard</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-4"><div class="card p-3 h-100"><span class="text-muted small">Students in exam</span><strong class="display-6" id="active-count">{{ active_students_count }}</strong></div></div>
+        <div class="col-6 col-lg-4"><div class="card p-3 h-100"><span class="text-muted small">Warnings today</span><strong class="display-6 text-warning">{{ warning_count }}</strong></div></div>
+        <div class="col-6 col-lg-4"><div class="card p-3 h-100"><span class="text-muted small">High confidence alerts today</span><strong class="display-6 text-danger">{{ violation_count }}</strong></div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <section class="card h-100">
+                <div class="card-header p-3"><h2 class="h5 mb-0">Students currently taking the exam</h2></div>
+                <div class="list-group list-group-flush">
+                    {% for attempt in active_attempts %}
+                    <div class="list-group-item bg-transparent text-reset d-flex justify-content-between align-items-center">
+                        <div><strong>{{ attempt.student.full_name }}</strong><div class="small text-muted">Started {{ attempt.started_at|date:'g:i A' }}</div></div>
+                        <span class="badge bg-success">In progress</span>
+                    </div>
+                    {% empty %}
+                    <div class="p-4 text-center text-muted">No students are currently taking this exam.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-7">
+            <section class="card h-100">
+                <div class="card-header p-3 d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Recent monitoring alerts</h2><span class="small text-muted">Newest first</span></div>
+                <div class="list-group list-group-flush" id="live-alerts" aria-live="polite">
+                    {% for log in recent_logs %}
+                    <a class="list-group-item bg-transparent text-reset" href="{% url 'violation_detail' log.id %}">
+                        <div class="d-flex justify-content-between gap-3"><strong>{{ log.get_violation_type_display }}</strong><span class="small text-muted">{{ log.timestamp|date:'M j, g:i:s A' }}</span></div>
+                        <div class="small text-muted">{{ log.student.full_name }} · {{ log.confidence|floatformat:0 }}% confidence{% if log.description %} · {{ log.description }}{% endif %}</div>
+                    </a>
+                    {% empty %}
+                    <div class="p-4 text-center text-muted" id="empty-alerts">No alerts have been recorded for this exam.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script>
+(() => {
+    const status = document.getElementById('connection-status');
+    const alerts = document.getElementById('live-alerts');
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(`${scheme}://${window.location.host}/ws/monitor/{{ exam.id }}/`);
+
+    socket.addEventListener('open', () => {
+        status.textContent = 'Live';
+        status.className = 'badge bg-success';
+    });
+    socket.addEventListener('close', () => {
+        status.textContent = 'Live updates disconnected';
+        status.className = 'badge bg-secondary';
+    });
+    socket.addEventListener('error', () => {
+        status.textContent = 'Reconnecting…';
+        status.className = 'badge bg-warning text-dark';
+    });
+    socket.addEventListener('message', (event) => {
+        const data = JSON.parse(event.data);
+        document.getElementById('empty-alerts')?.remove();
+        const row = document.createElement('div');
+        row.className = 'list-group-item bg-transparent text-reset';
+        const title = document.createElement('strong');
+        title.textContent = (data.violation_type || 'Alert').replaceAll('_', ' ');
+        const time = document.createElement('span');
+        time.className = 'small text-muted';
+        time.textContent = new Date(data.timestamp).toLocaleTimeString();
+        const heading = document.createElement('div');
+        heading.className = 'd-flex justify-content-between gap-3';
+        heading.append(title, time);
+        const detail = document.createElement('div');
+        detail.className = 'small text-muted';
+        detail.textContent = `${data.student || 'Student'} · ${Number(data.confidence || 0).toFixed(0)}% confidence`;
+        row.append(heading, detail);
+        alerts.prepend(row);
+        while (alerts.children.length > 20) alerts.lastElementChild.remove();
+    });
+    window.addEventListener('beforeunload', () => socket.close());
+})();
+</script>
+{% endblock %}

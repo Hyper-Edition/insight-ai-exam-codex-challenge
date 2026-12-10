@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Student Signup{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card bg-black border-secondary">
+            <div class="card-header bg-black border-secondary text-center">
+                <i class="fas fa-user-plus fa-3x text-primary mb-2"></i>
+                <h2 class="h4">Create Account</h2>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" action="{% url 'student_registration' %}">
+                    {% csrf_token %}
+                    <div class="form-floating mb-3">
+                        <input type="text" name="full_name" class="form-control bg-dark text-white border-secondary" id="full_name" placeholder="Full Name" required>
+                        <label for="full_name" class="text-white-50">Full Name</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input type="email" name="email" class="form-control bg-dark text-white border-secondary" id="email" placeholder="Email" required>
+                        <label for="email" class="text-white-50">Email</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input type="password" name="password" class="form-control bg-dark text-white border-secondary" id="password" placeholder="Password" required>
+                        <label for="password" class="text-white-50">Password</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2">Sign Up</button>
+                </form>
+                <div class="footer-text mt-4 text-center">
+                    Already have an account? <a href="{% url 'student_login' %}">Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

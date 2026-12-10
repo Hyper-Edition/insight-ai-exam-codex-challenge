@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Edit Exam{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary d-flex align-items-center">
+                <i class="fas fa-edit fs-4 me-2 text-warning"></i>
+                <h2 class="h5 mb-0">Edit Examination: {{ exam.title }}</h2>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{% url 'edit_exam' exam.id %}">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Exam Title</label>
+                        <input type="text" name="title" class="form-control bg-dark text-white border-secondary"
+                               value="{{ exam.title }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description</label>
+                        <textarea name="description" rows="3" class="form-control bg-dark text-white border-secondary">{{ exam.description }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Duration (minutes)</label>
+                            <input type="number" name="duration" class="form-control bg-dark text-white border-secondary"
+                                   value="{{ exam.duration }}" min="5">
+                        </div>
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <p class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Total marks are calculated from the marks assigned to each question (currently {{ exam.total_marks }}).</p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Scheduled Date & Time</label>
+                            <input type="datetime-local" name="start_time" class="form-control bg-dark text-white border-secondary"
+                                   value="{{ exam.start_time|date:'Y-m-d\\TH:i' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Exam Code</label>
+                            <input type="text" class="form-control bg-dark text-white border-secondary"
+                                   value="{{ exam.exam_code }}" readonly disabled>
+                            <small class="text-muted">Exam code cannot be changed.</small>
+                        </div>
+                    </div>
+
+                    <!-- AI Proctoring Settings -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h5 class="mb-3"><i class="fas fa-robot me-2 text-info"></i>AI Proctoring Configuration</h5>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="ai_enabled" id="aiEnabled" {% if exam.ai_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="aiEnabled">Enable AI proctoring</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="face_detection" id="faceDetection" {% if exam.face_detection %}checked{% endif %}>
+                            <label class="form-check-label" for="faceDetection">Face detection & recognition</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="object_detection" id="objectDetection" {% if exam.object_detection %}checked{% endif %}>
+                            <label class="form-check-label" for="objectDetection">Object detection (phone, book)</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="gaze_tracking" id="gazeTracking" {% if exam.gaze_tracking %}checked{% endif %}>
+                            <label class="form-check-label" for="gazeTracking">Gaze tracking</label>
+                        </div>
+                    </div>
+
+                    <!-- Timer Settings -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h5 class="mb-3"><i class="fas fa-hourglass-half me-2 text-warning"></i>Timer Configuration</h5>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="question_wise_timer" id="questionWiseTimer" {% if exam.question_wise_timer %}checked{% endif %}>
+                            <label class="form-check-label" for="questionWiseTimer">Enable question‑wise timer</label>
+                        </div>
+                        <div class="mb-2" id="timePerQuestionField" {% if not exam.question_wise_timer %}style="display: none;"{% endif %}>
+                            <label class="form-label">Time per question (seconds)</label>
+                            <input type="number" name="time_per_question" class="form-control bg-dark text-white border-secondary"
+                                   value="{{ exam.time_per_question }}" min="10" step="5">
+                        </div>
+                    </div>
+
+                    <!-- ========== CHEATING POLICY & AUTO TERMINATION ========== -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h5 class="mb-3"><i class="fas fa-exclamation-triangle me-2 text-warning"></i>Cheating Policy & Auto Termination</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Cheating Threshold (incidents)</label>
+                                <input type="number" name="cheating_threshold" class="form-control bg-dark text-white border-secondary"
+                                       value="{{ exam.cheating_threshold|default:'3' }}" min="1">
+                                <small class="text-muted">Maximum allowed cheating incidents per student</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Time Window (minutes)</label>
+                                <input type="number" name="cheating_window" class="form-control bg-dark text-white border-secondary"
+                                       value="{{ exam.cheating_window|default:'5' }}" min="1">
+                                <small class="text-muted">Time window to count incidents (rolling)</small>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" name="auto_terminate" id="autoTerminate"
+                                   {% if exam.auto_terminate %}checked{% endif %}>
+                            <label class="form-check-label" for="autoTerminate">Automatically terminate student exam if threshold exceeded</label>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Auto-unpublish exam after (optional)</label>
+                                <input type="datetime-local" name="auto_unpublish_at" class="form-control bg-dark text-white border-secondary"
+                                       value="{{ exam.auto_unpublish_at|date:'Y-m-d\\TH:i' }}">
+                                <small class="text-muted">If set, exam will be automatically unpublished at this date/time</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 justify-content-end">
+                        <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-warning px-5">
+                            <i class="fas fa-save me-2"></i>Update Exam
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('questionWiseTimer').addEventListener('change', function() {
+        document.getElementById('timePerQuestionField').style.display = this.checked ? 'block' : 'none';
+    });
+</script>
+{% endblock %}

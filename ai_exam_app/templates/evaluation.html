@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Evaluation Panel{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>
+            <i class="fas fa-check-double me-2 text-success"></i>
+            Evaluation Panel
+        </h3>
+        <span class="badge bg-info">
+            Exam: {{ exam.title }}
+        </span>
+    </div>
+
+    <!-- Student Info -->
+    <div class="card bg-dark border-secondary mb-4">
+        <div class="card-body d-flex justify-content-between">
+            <div>
+                <h5>{{ attempt.student.full_name }}</h5>
+                <small class="text-muted">
+                    Reg No: {{ attempt.student.registration_number }}
+                </small>
+            </div>
+            <div>
+                <h4>
+                    Total Score:
+                    <span class="text-success">
+                        {{ attempt.total_score|floatformat:1 }} / {{ exam.total_marks }}
+                    </span>
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question-wise Evaluation -->
+    <form method="post" action="{% url 'evaluation' attempt.id %}">
+        {% csrf_token %}
+        {% for answer in answers %}
+        <div class="card bg-black border-secondary mb-3">
+            <div class="card-header border-secondary">
+                <strong>Q{{ forloop.counter }}:</strong> {{ answer.question.text }}
+                <span class="badge bg-secondary float-end">
+                    {{ answer.question.marks }} Marks
+                </span>
+            </div>
+            <div class="card-body">
+                <p><strong>Student Answer:</strong></p>
+                <div class="bg-dark p-3 rounded mb-3">
+                    {{ answer.answer_text|linebreaks }}
+                </div>
+
+                {% if answer.question.question_type == "descriptive" or answer.question.question_type == "short" %}
+                <div class="alert alert-info bg-opacity-10 border-info">
+                    <i class="fas fa-robot me-2"></i>
+                    AI Suggested Score:
+                    <strong class="text-info">
+                        {{ answer.ai_score|floatformat:1 }}
+                    </strong>
+                    <small>(Confidence: {{ answer.ai_confidence|default:"N/A" }}%)</small>
+                </div>
+                {% endif %}
+
+                <!-- Teacher Override -->
+                <div class="row mt-3">
+                    <div class="col-md-3">
+                        <label>Teacher Score</label>
+                        <input type="number" step="0.01"
+                               name="score_{{ answer.id }}"
+                               value="{{ answer.teacher_score|default_if_none:answer.ai_score|floatformat:1 }}"
+                               class="form-control bg-dark text-white border-secondary"
+                               min="0"
+                               max="{{ answer.question.marks }}">
+                    </div>
+                    <div class="col-md-9">
+                        <label>Feedback</label>
+                        <input type="text"
+                               name="feedback_{{ answer.id }}"
+                               value="{{ answer.feedback|default:'' }}"
+                               class="form-control bg-dark text-white border-secondary"
+                               placeholder="Optional feedback">
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="text-end mt-4">
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-save me-2"></i>
+                Save Evaluation
+            </button>
+            <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary btn-lg">
+                <i class="fas fa-arrow-left me-2"></i>
+                Back
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

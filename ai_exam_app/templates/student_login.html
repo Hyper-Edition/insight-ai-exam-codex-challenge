@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Student Login - AI Proctoring{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary text-center">
+                <i class="fa-solid fa-user-graduate fa-3x" style="color: #ffffff;"></i>
+                <h2 class="h4">Student Login</h2>
+                <p class="text-muted small">Secure access with face verification</p>
+            </div>
+            <div class="card-body p-4">
+                {% if error %}
+                <div class="alert alert-danger">{{ error }}</div>
+                {% endif %}
+                <form method="POST" action="{% url 'student_login' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next|default:'' }}">
+                    <div class="form-floating mb-3">
+                        <input type="text" name="username" class="form-control bg-dark text-white border-secondary" id="username" placeholder="Username" required>
+                        <label for="username" class="text-white-50"><i class="fas fa-user me-2"></i>Username</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input type="password" name="password" class="form-control bg-dark text-white border-secondary" id="password" placeholder="Password" required>
+                        <label for="password" class="text-white-50"><i class="fas fa-lock me-2"></i>Password</label>
+                    </div>
+
+                    <!-- FACE RE-VERIFICATION -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <label class="form-label fw-bold"><i class="fas fa-camera me-2 text-info"></i>Verify your face</label>
+                        <div class="text-center">
+                            <video id="loginVideo" width="240" height="180" autoplay class="border border-secondary rounded mb-2"></video>
+                            <button type="button" onclick="captureLoginFace()" class="btn btn-sm btn-outline-info w-100">
+                                <i class="fas fa-camera-retro me-1"></i>Capture & Verify
+                            </button>
+                            <input type="hidden" name="login_face" id="login_face">
+                            <div id="faceFeedback" class="small mt-2"></div>
+                        </div>
+                    </div>
+
+
+
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login with Face
+                    </button>
+                </form>
+
+                <div class="mt-4 text-center">
+                    New student? <a href="{% url 'student_registration' %}" class="text-info">Create account</a>
+                </div>
+                <div class="mt-2 text-center small"><a href="{% url 'forgot_password' %}">Forgot password?</a></div>
+                <div class="mt-2 text-center small">
+                    <a href="{% url 'index' %}">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let loginVideo = document.getElementById('loginVideo');
+    let loginCanvas = document.createElement('canvas');
+    let loginContext = loginCanvas.getContext('2d');
+    let loginStream = null;
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+        document.getElementById('faceFeedback').textContent = 'This browser cannot access a camera.';
+    } else {
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { loginStream = stream; loginVideo.srcObject = stream; })
+            .catch(() => { document.getElementById('faceFeedback').textContent = 'Allow camera access to capture your face.'; });
+    }
+
+    function captureLoginFace() {
+        if (!loginVideo.videoWidth || !loginVideo.videoHeight) {
+            document.getElementById('faceFeedback').textContent = 'Wait for the camera image, then capture again.';
+            return;
+        }
+        loginCanvas.width = loginVideo.videoWidth;
+        loginCanvas.height = loginVideo.videoHeight;
+        loginContext.drawImage(loginVideo, 0, 0, loginCanvas.width, loginCanvas.height);
+        let faceData = loginCanvas.toDataURL('image/png');
+        document.getElementById('login_face').value = faceData;
+        document.getElementById('faceFeedback').textContent = 'Face captured. It will be verified when you sign in.';
+    }
+    window.addEventListener('beforeunload', () => loginStream?.getTracks().forEach(track => track.stop()));
+</script>
+{% endblock %}

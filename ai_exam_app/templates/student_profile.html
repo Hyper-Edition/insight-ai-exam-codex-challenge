@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary text-center">
+                <i class="fas fa-user-graduate fa-3x text-primary mb-2"></i>
+                <h2 class="h4">Student Profile</h2>
+            </div>
+            <div class="card-body p-4">
+                <!-- Removed table-dark – uses custom .table -->
+                <table class="table borderless">
+                    <tr>
+                        <th class="text-light">Full Name:</th>
+                        <td class="text-white">{{ student.full_name }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Registration No.:</th>
+                        <td class="text-white">{{ student.registration_number }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Roll Number:</th>
+                        <td class="text-white">{{ student.roll_number }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Username:</th>
+                        <td class="text-white">{{ student.username }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Gender:</th>
+                        <td class="text-white">{{ student.gender }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Department:</th>
+                        <td class="text-white">{{ student.department }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Semester:</th>
+                        <td class="text-white">{{ student.semester }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Phone:</th>
+                        <td class="text-white">{{ student.phone_no }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Email:</th>
+                        <td class="text-white">{{ student.email }}</td>
+                    </tr>
+                </table>
+                <div class="text-center mt-3">
+                    <a href="{% url 'student_dashboard' %}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

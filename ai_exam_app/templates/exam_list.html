@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Available Exams - AI Proctoring{% endblock %}
+
+{% block content %}
+<h2>Available Examinations</h2>
+
+<!-- Filter – static but can be dynamic -->
+<div class="card">
+  <div class="exam-filter">
+    <h3>Filter Exams</h3>
+    <div class="filter-options">
+      <select class="form-input" style="width: 200px; display: inline-block; margin-right: 15px;">
+        <option>All Subjects</option>
+        <!-- could be populated from context -->
+      </select>
+      <select class="form-input" style="width: 200px; display: inline-block;">
+        <option>All Status</option>
+        <option>Available</option>
+        <option>Upcoming</option>
+        <option>Completed</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+{% for exam in exams %}
+<div class="card exam-card">
+  <div class="exam-header-info">
+    {% if exam.is_active %}
+      <div class="exam-badge ongoing">Ongoing</div>
+    {% elif exam.start_time > now %}
+      <div class="exam-badge upcoming">Upcoming</div>
+    {% else %}
+      <div class="exam-badge completed">Completed</div>
+    {% endif %}
+    <h3>{{ exam.title }}</h3>
+    <p class="exam-description">{{ exam.description|truncatechars:150 }}</p>
+  </div>
+
+  <div class="exam-details">
+    <div class="detail-item">
+      <i class="fas fa-clock"></i>
+      <span><strong>Duration:</strong> {{ exam.duration }} Minutes</span>
+    </div>
+    <div class="detail-item">
+      <i class="fas fa-calendar"></i>
+      <span><strong>Date:</strong> {{ exam.start_time|date:"F j, Y" }}</span>
+    </div>
+    <div class="detail-item">
+      <i class="fas fa-chart-line"></i>
+      <span><strong>Total Marks:</strong> {{ exam.total_marks }}</span>
+    </div>
+    <div class="detail-item">
+      <i class="fas fa-question-circle"></i>
+      <span><strong>Questions:</strong> {{ exam.questions.count }}</span>
+    </div>
+    <div class="detail-item">
+      <i class="fas fa-user-graduate"></i>
+      <span><strong>Instructor:</strong> {{ exam.teacher.full_name }}</span>
+    </div>
+  </div>
+
+  <div class="exam-requirements">
+    <h4><i class="fas fa-exclamation-circle"></i> Requirements:</h4>
+    <ul>
+      <li>Stable internet connection</li>
+      <li>Webcam and microphone</li>
+      <li>Quiet, well-lit environment</li>
+      <li>No additional materials allowed</li>
+    </ul>
+  </div>
+
+  <div class="exam-actions">
+    {% if exam.is_active %}
+      <a href="{% url 'exam_page' exam.id %}" class="btn btn-success btn-large">
+        <i class="fas fa-play-circle"></i> Start Exam Now
+      </a>
+    {% else %}
+      <button class="btn btn-primary" disabled>
+        <i class="fas fa-clock"></i> Starts {{ exam.start_time|date:"M d, g:i A" }}
+      </button>
+    {% endif %}
+    <a href="#" class="btn btn-primary">
+      <i class="fas fa-info-circle"></i> View Instructions
+    </a>
+    <a href="#" class="btn btn-primary">
+      <i class="fas fa-download"></i> Download Syllabus
+    </a>
+  </div>
+</div>
+{% empty %}
+<div class="card text-center p-5">
+  <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+  <h4>No exams available</h4>
+  <p class="text-muted">Check back later or contact your teacher.</p>
+</div>
+{% endfor %}
+
+<!-- Exam Statistics -->
+<div class="card">
+  <h3>Exam Statistics</h3>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_exams|default:"0" }}</div>
+      <div class="stat-label">Total Exams</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ active_exams_count|default:"0" }}</div>
+      <div class="stat-label">Active Now</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ completed_exams_count|default:"0" }}</div>
+      <div class="stat-label">Completed</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

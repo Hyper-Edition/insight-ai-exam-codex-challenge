@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Admin Dashboard - AI Exam Proctoring{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-light"><i class="fas fa-tachometer-alt me-2 text-primary" ></i>Admin Dashboard</h2>
+    <p class="text-muted">Welcome back, Admin! Here's your system overview.</p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-user-graduate fa-2x text-info mb-2"></i>
+                <h6>Total Students</h6>
+                <p class="h3">{{ total_students|default:"0" }}</p>
+                <small class="text-muted">+{{ new_students_week|default:"0" }} this week</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-chalkboard-teacher fa-2x text-success mb-2"></i>
+                <h6>Teachers</h6>
+                <p class="h3">{{ total_teachers|default:"0" }}</p>
+                <small class="text-muted">+{{ new_teachers_month|default:"0" }} this month</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-file-alt fa-2x text-warning mb-2"></i>
+                <h6>Published Exams</h6>
+                <p class="h3">{{ published_exams_count|default:"0" }}</p>
+                <small class="text-muted">{{ active_now_count|default:"0" }} active now</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-2x text-danger mb-2"></i>
+                <h6>Violations</h6>
+                <p class="h3">{{ total_cheating|default:"0" }}</p>
+                <small class="text-muted">Today's count: {{ todays_violations|default:"0" }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Statistics -->
+<div class="card mb-4">
+    <h3>System Statistics</h3>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ pending_count }}</div>
+            <div class="stat-label">Teacher approvals pending</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ new_students_week }}</div>
+            <div class="stat-label">Students registered this week</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ total_exams_month }}</div>
+            <div class="stat-label">Exams created this month</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ total_cheating }}</div>
+            <div class="stat-label">Monitoring alerts recorded</div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activities -->
+<div class="card mb-4">
+    <h3>Recent Activities</h3>
+    <table class="table table-dark table-hover">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Activity</th>
+                <th>User</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for activity in recent_activities %}
+            <tr>
+                <td>{{ activity.timestamp|date:"g:i A" }}</td>
+                <td>{{ activity.description }}</td>
+                <td>{{ activity.username|default:"System" }}</td>
+                <td><span class="badge bg-success">Completed</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="text-center text-muted">No recent activities</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<section class="card mb-4">
+    <div class="card-header p-3 d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Recent contact messages</h2>
+        <span class="badge bg-primary">{{ pending_contact_count|default:"0" }} awaiting reply</span>
+    </div>
+    <div class="list-group list-group-flush">
+        {% for msg in recent_contact_messages %}
+        <div class="list-group-item bg-transparent text-reset d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div><strong>{{ msg.subject }}</strong><div class="small text-muted">{{ msg.name }} · {{ msg.email }} · {{ msg.created_at|date:'M j, Y' }}</div></div>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'admin_reply_contact' msg.id %}">{% if msg.replied %}View reply{% else %}Reply{% endif %}</a>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted">No contact messages yet.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Cheating Chart -->
+<div class="card mb-4">
+    <h3>Cheating Incidents by Type</h3>
+    <canvas id="cheatingChart" height="100"></canvas>
+</div>
+
+<!-- Quick Actions -->
+<div class="card">
+    <h3>Quick Actions</h3>
+    <div class="home-buttons d-flex flex-wrap gap-2">
+        <a href="{% url 'teacher_management' %}" class="btn btn-primary">
+            <i class="fas fa-chalkboard-teacher me-2"></i> Manage Teachers
+        </a>
+        <a href="{% url 'student_management' %}" class="btn btn-primary">
+            <i class="fas fa-user-graduate me-2"></i> Manage Students
+        </a>
+        <a href="{% url 'exam_monitoring' %}" class="btn btn-primary">
+            <i class="fas fa-file-alt me-2"></i> Monitor Exams
+        </a>
+        <a href="{% url 'activity_log' %}" class="btn btn-primary">
+            <i class="fas fa-history me-2"></i> Activity Logs
+        </a>
+        <a href="{% url 'cheating_evidence' %}" class="btn btn-primary">
+            <i class="fas fa-exclamation-triangle me-2"></i> View Violations
+        </a>
+        <a href="{% url 'teacher_management' %}?pending=1" class="btn btn-primary">
+            <i class="fas fa-user-clock me-2"></i> Pending Teachers
+            <span class="badge bg-light text-dark ms-1">{{ pending_count|default:"0" }}</span>
+        </a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const violationData = {
+    labels: [
+        {% for item in violation_data %}
+            "{{ item.violation_type }}",
+        {% endfor %}
+    ],
+    datasets: [{
+        label: "Cheating Incidents",
+        data: [
+            {% for item in violation_data %}
+                {{ item.count }},
+            {% endfor %}
+        ],
+        backgroundColor: "rgba(255,99,132,0.5)"
+    }]
+};
+
+new Chart(document.getElementById("cheatingChart"), {
+    type: "bar",
+    data: violationData
+});
+</script>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Cheating Evidence - Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-light"><i class="fas fa-exclamation-triangle me-2 text-danger"></i>Cheating Evidence Logs</h2>
+    <div class="btn-group">
+
+        <a href="{% url 'export_evidence' %}?{{ filter_params }}&format=csv" class="btn btn-outline-info">
+            <i class="fas fa-file-csv me-2"></i>Export Report
+        </a>
+    </div>
+</div>
+
+<!-- Filter Form -->
+<div class="card bg-black border-secondary shadow mb-4">
+    <div class="card-header bg-black border-secondary d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-filter me-2"></i>Filters</span>
+        <a href="{% url 'cheating_evidence' %}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <select name="violation_type" class="form-select bg-dark text-white border-secondary">
+                    <option value="all" {% if current_filters.violation_type == 'all' %}selected{% endif %}>All violation types</option>
+                    {% for value, label in violation_choices %}
+                    <option value="{{ value }}" {% if current_filters.violation_type == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="exam_id" class="form-select bg-dark text-white border-secondary">
+                    <option value="all" {% if current_filters.exam_id == 'all' %}selected{% endif %}>Any exam</option>
+                    {% for exam in exams %}
+                    <option value="{{ exam.id }}" {% if current_filters.exam_id|stringformat:"s" == exam.id|stringformat:"s" %}selected{% endif %}>{{ exam.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="student_search" class="form-control bg-dark text-white border-secondary"
+                       placeholder="Student name or ID" value="{{ current_filters.student_search }}">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search me-2"></i>Search</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Evidence Cards -->
+<div class="row g-4">
+    {% for evidence in evidences %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card bg-black border-secondary h-100 shadow-sm">
+            <div class="card-header bg-black border-secondary d-flex justify-content-between align-items-center">
+                <span class="badge bg-danger">{{ evidence.get_violation_type_display }}</span>
+                <small class="text-muted">{{ evidence.timestamp|date:"M d, H:i:s" }}</small>
+            </div>
+            <!-- Evidence image -->
+            <div class="text-center p-3 bg-dark">
+                {% if evidence.screenshot %}
+                    <img src="{{ evidence.screenshot.url }}" class="img-fluid rounded" style="max-height: 180px;" alt="Violation snapshot">
+                {% else %}
+                    <i class="fas fa-camera fa-3x text-muted mb-2"></i>
+                    <div class="bg-secondary bg-opacity-25 p-2 rounded">
+                        <span class="text-white-50 small">No screenshot captured</span>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <h6 class="card-title">{{ evidence.student.full_name }}</h6>
+                <p class="small text-muted mb-1">{{ evidence.student.registration_number }}</p>
+                <p class="small mb-1"><i class="fas fa-file-alt me-2"></i>{{ evidence.exam.title }}</p>
+                <p class="small"><span class="badge bg-warning text-dark">Confidence: {{ evidence.confidence }}%</span></p>
+                <p class="card-text text-white-50 small">{{ evidence.description|default:"—" }}</p>
+            </div>
+            <div class="card-footer bg-black border-secondary text-end">
+                {% if evidence.screenshot %}
+                    <a href="{{ evidence.screenshot.url }}" download class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-download me-1"></i>Snapshot
+                    </a>
+                {% else %}
+                    <button class="btn btn-sm btn-outline-secondary" disabled><i class="fas fa-download me-1"></i>Snapshot</button>
+                {% endif %}
+                <form method="post" action="{% url 'delete_evidence' evidence.id %}" style="display:inline;"
+      onsubmit="return confirm('Are you sure you want to delete this violation record? This action cannot be undone.');">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-outline-danger">
+        <i class="fas fa-trash me-1"></i>Delete
+    </button>
+</form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card bg-black border-secondary p-5 text-center">
+            <i class="fas fa-shield-alt fa-4x text-success mb-3"></i>
+            <h5>No cheating incidents detected</h5>
+            <p class="text-muted">All students are following exam integrity guidelines.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if evidences.has_other_pages %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if evidences.has_previous %}
+        <li class="page-item">
+            <a class="page-link bg-black border-secondary text-white" href="?page={{ evidences.previous_page_number }}{% if filter_params %}&{{ filter_params }}{% endif %}">Previous</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link bg-black border-secondary text-white-50">Previous</span></li>
+        {% endif %}
+
+        {% for num in evidences.paginator.page_range %}
+            {% if evidences.number == num %}
+                <li class="page-item active"><span class="page-link bg-primary border-primary">{{ num }}</span></li>
+            {% elif num > evidences.number|add:'-3' and num < evidences.number|add:'3' %}
+                <li class="page-item"><a class="page-link bg-black border-secondary text-white" href="?page={{ num }}{% if filter_params %}&{{ filter_params }}{% endif %}">{{ num }}</a></li>
+            {% endif %}
+        {% endfor %}
+
+        {% if evidences.has_next %}
+        <li class="page-item">
+            <a class="page-link bg-black border-secondary text-white" href="?page={{ evidences.next_page_number }}{% if filter_params %}&{{ filter_params }}{% endif %}">Next</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link bg-black border-secondary text-white-50">Next</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

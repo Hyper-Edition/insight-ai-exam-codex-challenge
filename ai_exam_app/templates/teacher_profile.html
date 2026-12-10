@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Teacher Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary text-center">
+                <i class="fas fa-chalkboard-teacher fa-3x text-primary mb-2"></i>
+                <h2 class="h4">Teacher Profile</h2>
+            </div>
+            <div class="card-body p-4">
+                <!-- Removed table-dark – now uses custom .table styling -->
+                <table class="table borderless">
+                    <tr>
+                        <th class="text-light">Full Name:</th>
+                        <td class="text-white">{{ teacher.full_name }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Employee ID:</th>
+                        <td class="text-white">{{ teacher.employee_id }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Username:</th>
+                        <td class="text-white">{{ teacher.username }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Age:</th>
+                        <td class="text-white">{{ teacher.age }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Department:</th>
+                        <td class="text-white">{{ teacher.department }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Phone:</th>
+                        <td class="text-white">{{ teacher.phone_no }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Email:</th>
+                        <td class="text-white">{{ teacher.email }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Address:</th>
+                        <td class="text-white">{{ teacher.address }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-light">Status:</th>
+                        <td>
+                            {% if teacher.is_verified %}
+                                <span class="badge bg-success">Verified</span>
+                            {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+                <div class="text-center mt-3">
+                    <a href="{% url 'teacher_dashboard' %}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

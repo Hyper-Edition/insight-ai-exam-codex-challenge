@@ -1,0 +1,452 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ exam.title }} - Exam{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="row justify-content-center"><div class="col-lg-7">
+    <section class="card p-4 p-md-5 text-center">
+        <div class="display-5 text-warning mb-3"><i class="bi bi-clock-history"></i></div>
+        <h1 class="h3">{{ exam.title|default:"Exam unavailable" }}</h1>
+        <p>{{ error }}</p>
+        <a href="{% url 'exam_list' %}" class="btn btn-primary align-self-center">Return to exams</a>
+    </section>
+</div></div>
+{% else %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card bg-black border-secondary">
+            <div class="card-header bg-black border-secondary d-flex justify-content-between align-items-center">
+                <h3 class="h5 mb-0">{{ exam.title }}</h3>
+                <div class="d-flex gap-2 align-items-center">
+                    {% if exam.question_wise_timer %}<span class="badge bg-primary" id="question-progress">Question 1 of {{ questions|length }}</span>{% endif %}
+                    <span class="badge bg-dark" id="timer" aria-live="polite"></span>
+                    {% if exam.question_wise_timer %}<span class="badge bg-warning text-dark" id="question-timer" aria-live="polite"></span>{% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <form id="examForm" method="post" action="{% url 'submit_exam' exam.id %}">
+                    {% csrf_token %}
+                    {% for question in questions %}
+                    <div class="question-card mb-4 pb-3 border-bottom border-secondary{% if exam.question_wise_timer and not forloop.first %} d-none{% endif %}" data-question-index="{{ forloop.counter0 }}">
+                        <div class="d-flex justify-content-between">
+                            <h5>Question {{ forloop.counter }}</h5>
+                            <span class="badge bg-secondary">{{ question.marks }} marks</span>
+                        </div>
+                        <p>{{ question.text }}</p>
+
+                        {% if question.question_type == 'mcq' %}
+                            <div class="options">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="A" id="q{{ question.id }}_a">
+                                    <label class="form-check-label" for="q{{ question.id }}_a">A. {{ question.option_a }}</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="B" id="q{{ question.id }}_b">
+                                    <label class="form-check-label" for="q{{ question.id }}_b">B. {{ question.option_b }}</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="C" id="q{{ question.id }}_c">
+                                    <label class="form-check-label" for="q{{ question.id }}_c">C. {{ question.option_c }}</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="D" id="q{{ question.id }}_d">
+                                    <label class="form-check-label" for="q{{ question.id }}_d">D. {{ question.option_d }}</label>
+                                </div>
+                            </div>
+                        {% elif question.question_type == 'true_false' %}
+                            <div class="options">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="True" id="q{{ question.id }}_true">
+                                    <label class="form-check-label" for="q{{ question.id }}_true">True</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="False" id="q{{ question.id }}_false">
+                                    <label class="form-check-label" for="q{{ question.id }}_false">False</label>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="form-group">
+                                <textarea class="form-control bg-dark text-white border-secondary" name="question_{{ question.id }}" rows="3" placeholder="Write your answer here..."></textarea>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    {% if exam.question_wise_timer %}
+                    <div class="d-flex justify-content-end">
+                        <button type="button" id="next-question" class="btn btn-primary">Next question <i class="bi bi-arrow-right ms-1"></i></button>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-dark w-100">Submit Exam</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Proctoring Panel -->
+        <div class="card bg-black border-secondary">
+            <div class="card-header bg-black border-secondary">
+                <h3 class="h5 mb-0"><i class="fas fa-video me-2"></i>AI Proctoring</h3>
+            </div>
+            <div class="card-body text-center">
+                {% if exam.ai_enabled %}
+                <video id="video" width="100%" height="auto" autoplay muted></video>
+                <canvas id="canvas" style="display:none;"></canvas>
+                <div id="status" class="mt-3">
+                    <span class="badge bg-dark">Active</span>
+                </div>
+                <!-- Violation warning section -->
+                <div class="mt-3" id="violation-info">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-white-50">Violations:</span>
+                        <span id="violation-count">0</span>/<span id="violation-max">{{ exam.cheating_threshold }}</span>
+                    </div>
+                    <div id="last-violation" class="small text-danger mt-1" style="display: none;"></div>
+                </div>
+                <p class="text-muted small mt-2">Your webcam is being monitored.</p>
+                {% else %}
+                <div class="py-4"><i class="bi bi-camera-video-off fs-2 text-muted"></i><p class="text-muted mt-3 mb-0">Monitoring is disabled for this exam.</p></div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Exam Info -->
+        <div class="card bg-black border-secondary mt-3">
+            <div class="card-body">
+                <h6>Exam Details</h6>
+                <p class="small">{{ exam.description }}</p>
+                <hr class="border-secondary">
+                <p class="small mb-1"><strong>Duration:</strong> {{ exam.duration }} minutes</p>
+                <p class="small mb-1"><strong>Total Marks:</strong> {{ exam.total_marks }}</p>
+                <p class="small mb-1"><strong>Student:</strong> {{ student.full_name }}</p>
+                <p class="small"><strong>Reg. No.:</strong> {{ student.registration_number }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================
+//  WEBCAM INITIALIZATION
+// ============================================
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+let cameraStream = null;
+let submissionStarted = false;
+
+async function initCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 480, frameRate: { ideal: 15 } },
+            audio: false
+        });
+        cameraStream = stream;
+        video.srcObject = stream;
+        video.play();
+    } catch (err) {
+        console.error('Camera access denied:', err);
+        document.getElementById('status').innerHTML = '<span class="badge bg-secondary">Camera unavailable</span>';
+    }
+}
+{% if exam.ai_enabled %}initCamera();{% endif %}
+
+// ============================================
+//  CAPTURE FRAME FROM VIDEO
+// ============================================
+function captureFrame() {
+    if (!video || video.readyState !== video.HAVE_ENOUGH_DATA) return null;
+    let canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    let ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.6);
+}
+
+// ============================================
+//  VIOLATION COUNT UPDATE (from server)
+// ============================================
+{% if exam.ai_enabled %}
+function updateViolationCount() {
+    fetch('{% url "get_violation_count" exam.id %}', {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('violation-count').innerText = data.count;
+        document.getElementById('violation-max').innerText = data.max;
+    })
+    .catch(err => console.error('Error fetching violation count:', err));
+}
+
+// Update every 5 seconds
+setInterval(updateViolationCount, 5000);
+updateViolationCount(); // initial fetch
+{% endif %}
+
+// ============================================
+//  SHOW TEMPORARY VIOLATION WARNING
+// ============================================
+function showViolationWarning(violationType) {
+    const lastViolation = document.getElementById('last-violation');
+    lastViolation.style.display = 'block';
+    lastViolation.innerHTML = `⚠️ {{ violationType }} detected`;
+    // Hide after 5 seconds
+    setTimeout(() => {
+        lastViolation.style.display = 'none';
+    }, 5000);
+}
+
+// ============================================
+//  SEND VIOLATION (for tab switch, etc.)
+// ============================================
+function sendViolation(type, confidence = 80, description = '') {
+    let frame = captureFrame();
+    fetch('{% url "log_cheating" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            exam_id: parseInt('{{ exam.id }}'),
+            violation_type: type,
+            confidence: confidence,
+            description: description || type + ' detected',
+            frame: frame
+        })
+    })
+    .then(() => {
+        // Show immediate warning
+        showViolationWarning(type);
+        // Optionally update count immediately (optimistic), but we'll rely on periodic fetch
+        let current = parseInt(document.getElementById('violation-count').innerText);
+        document.getElementById('violation-count').innerText = current + 1;
+    })
+    .catch(err => console.error('Violation log failed:', err));
+}
+
+// ============================================
+//  TAB SWITCH DETECTION
+// ============================================
+{% if exam.ai_enabled %}
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+        sendViolation('tab_switch', 90, 'Student switched tabs');
+    }
+});
+
+// ============================================
+//  FULLSCREEN EXIT DETECTION
+// ============================================
+document.addEventListener('fullscreenchange', function() {
+    if (!document.fullscreenElement) {
+        sendViolation('fullscreen_exit', 95, 'Student exited fullscreen');
+    }
+});
+document.addEventListener('webkitfullscreenchange', function() {
+    if (!document.webkitFullscreenElement) {
+        sendViolation('fullscreen_exit', 95, 'Student exited fullscreen');
+    }
+});
+document.addEventListener('mozfullscreenchange', function() {
+    if (!document.mozFullScreenElement) {
+        sendViolation('fullscreen_exit', 95, 'Student exited fullscreen');
+    }
+});
+document.addEventListener('MSFullscreenChange', function() {
+    if (!document.msFullscreenElement) {
+        sendViolation('fullscreen_exit', 95, 'Student exited fullscreen');
+    }
+});
+
+// ============================================
+//  COPY-PASTE PREVENTION & LOGGING
+// ============================================
+document.addEventListener('copy', function(e) {
+    e.preventDefault();
+    sendViolation('copy_attempt', 80, 'Student attempted to copy');
+    return false;
+});
+document.addEventListener('paste', function(e) {
+    e.preventDefault();
+    sendViolation('paste_attempt', 80, 'Student attempted to paste');
+    return false;
+});
+document.addEventListener('cut', function(e) {
+    e.preventDefault();
+    sendViolation('cut_attempt', 80, 'Student attempted to cut');
+    return false;
+});
+
+// ============================================
+//  RIGHT-CLOCK DISABLE
+// ============================================
+document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    sendViolation('right_click', 70, 'Student right-clicked');
+    return false;
+});
+
+// ============================================
+//  KEYBOARD SHORTCUT BLOCKING (Ctrl+C, Ctrl+V, etc.)
+// ============================================
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'c' || e.key === 'v' || e.key === 'x' || e.key === 'a') {
+            e.preventDefault();
+            sendViolation('keyboard_shortcut', 85, `Ctrl+${e.key} attempted`);
+            return false;
+        }
+    }
+});
+{% endif %}
+// ============================================
+//  UNIFIED AI MONITORING – OBJECT + GAZE
+// ============================================
+{% if exam.ai_enabled and exam.object_detection or exam.ai_enabled and exam.gaze_tracking %}
+setInterval(() => {
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        let frame = captureFrame();
+        fetch('{% url "ai_monitor_frame" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                exam_id: {{ exam.id }},
+                frame: frame
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.violations && data.violations.length > 0) {
+                console.log('Violations detected:', data.violations);
+                data.violations.forEach(v => {
+                    showViolationWarning(v.type);
+                });
+                // Update count after a short delay to allow server to log
+                setTimeout(updateViolationCount, 1000);
+            }
+            if (data.gaze && data.gaze !== 'center') {
+                console.log('Gaze deviation:', data.gaze);
+            }
+        })
+        .catch(err => console.error('AI monitoring error:', err));
+    }
+}, 5000);
+{% endif %}
+
+// ============================================
+//  FACE DETECTION – MULTIPLE / NO FACE
+// ============================================
+{% if exam.ai_enabled and exam.face_detection %}
+setInterval(() => {
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        let frame = captureFrame();
+        fetch('{% url "detect_faces" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                exam_id: {{ exam.id }},
+                frame: frame
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.face_count > 1) {
+                console.warn(`⚠️ Multiple faces detected: ${data.face_count}`);
+                document.getElementById('status').innerHTML =
+                    `<span class="badge bg-warning">Multiple faces (${data.face_count})</span>`;
+                showViolationWarning('multiple_faces');
+                setTimeout(updateViolationCount, 1000);
+            } else if (data.face_count === 0) {
+                console.warn('⚠️ No face detected');
+                document.getElementById('status').innerHTML =
+                    `<span class="badge bg-secondary">No face</span>`;
+                showViolationWarning('no_face');
+                setTimeout(updateViolationCount, 1000);
+            } else {
+                document.getElementById('status').innerHTML =
+                    `<span class="badge bg-success">Face OK</span>`;
+            }
+        })
+        .catch(err => console.error('Face detection error:', err));
+    }
+}, 5000);
+{% endif %}
+
+// ============================================
+//  EXAM AND OPTIONAL QUESTION TIMERS
+// ============================================
+let totalSeconds = Math.max(0, Math.floor((new Date('{{ exam.end_time|date:"c" }}').getTime() - Date.now()) / 1000));
+function updateTimer() {
+    let minutes = Math.floor(totalSeconds / 60);
+    let seconds = totalSeconds % 60;
+    const timer = document.getElementById('timer');
+    timer.innerText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+    timer.classList.toggle('bg-danger', totalSeconds <= 60);
+    if (totalSeconds <= 0 && !submissionStarted) {
+        submissionStarted = true;
+        document.getElementById('examForm').requestSubmit();
+        return;
+    }
+    totalSeconds--;
+}
+updateTimer();
+setInterval(updateTimer, 1000);
+{% if exam.question_wise_timer %}
+const questionCards = Array.from(document.querySelectorAll('.question-card'));
+let activeQuestionIndex = 0;
+let questionSeconds = {{ exam.time_per_question }};
+const questionTimer = document.getElementById('question-timer');
+const questionProgress = document.getElementById('question-progress');
+function advanceQuestion() {
+    const current = questionCards[activeQuestionIndex];
+    current.querySelectorAll('input, textarea').forEach(field => field.disabled = true);
+    current.classList.add('d-none');
+    activeQuestionIndex++;
+    if (activeQuestionIndex >= questionCards.length) {
+        submissionStarted = true;
+        document.getElementById('examForm').requestSubmit();
+        return;
+    }
+    questionCards[activeQuestionIndex].classList.remove('d-none');
+    questionProgress.textContent = `Question ${activeQuestionIndex + 1} of ${questionCards.length}`;
+    questionSeconds = {{ exam.time_per_question }};
+}
+document.getElementById('next-question').addEventListener('click', advanceQuestion);
+setInterval(() => {
+    questionSeconds = Math.max(0, questionSeconds - 1);
+    const minutes = Math.floor(questionSeconds / 60);
+    const seconds = questionSeconds % 60;
+    questionTimer.textContent = `Question ${minutes}:${String(seconds).padStart(2, '0')}`;
+    if (questionSeconds === 0) advanceQuestion();
+}, 1000);
+{% endif %}
+
+// ============================================
+//  BEFORE UNLOAD WARNING
+// ============================================
+document.getElementById('examForm').addEventListener('submit', function () {
+    submissionStarted = true;
+    this.querySelector('button[type="submit"]').disabled = true;
+    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+});
+
+window.addEventListener('beforeunload', function (e) {
+    if (submissionStarted) return;
+    e.preventDefault();
+    e.returnValue = '';
+});
+</script>
+{% endif %}
+{% endblock %}

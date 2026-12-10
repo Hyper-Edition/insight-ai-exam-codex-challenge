@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Exam Results - {{ exam.title }} | AI Proctor{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Additional specific tweaks for results page if needed */
+    .stat-value small {
+        font-size: 0.875rem;
+        font-weight: var(--font-weight-regular);
+        color: var(--gray-400);
+    }
+    .grade-badge {
+        font-size: 1.25rem;
+        padding: 0.5rem 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header with title and metadata -->
+    <div class="d-flex flex-column align-items-center text-center mb-5 animate-fade-up">
+        <h1 class="display-5 fw-bold">📄 Exam Result</h1>
+        <p class="text-muted">{{ exam.title }} ({{ exam.exam_code }})</p>
+        <p class="text-muted small">Completed on: {{ attempt.started_at|date:"F j, Y | g:i A" }}</p>
+    </div>
+
+    <!-- Score summary cards (stats-grid) -->
+    <div class="stats-grid mb-5">
+        <div class="stat-card">
+            <div class="stat-value">{{ percentage }}%</div>
+            <div class="stat-label">Overall Score</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ attempt.total_score|floatformat:1 }}<small>/{{ exam.total_marks }}</small></div>
+            <div class="stat-label">Total Marks</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ grade }}</div>
+            <div class="stat-label">Grade</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">
+                {% if attempt.started_at and exam.end_time %}
+                    {{ attempt.started_at|timesince:exam.end_time }}
+                {% else %}
+                    60 min
+                {% endif %}
+            </div>
+            <div class="stat-label">Time Taken</div>
+        </div>
+    </div>
+
+    <hr class="border-light my-5">
+
+    <!-- Detailed breakdown -->
+    <h3 class="mb-4">📋 Detailed Breakdown</h3>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Type</th>
+                    <th>Your Answer</th>
+                    <th>Marks Obtained</th>
+                    <th>Max Marks</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ans in answers %}
+                <tr>
+                    <td>{{ ans.question.text|truncatewords:12 }}</td>
+                    <td>{{ ans.question.get_question_type_display }}</td>
+                    <td>{{ ans.answer_text|default:"—"|truncatechars:30 }}</td>
+                    <td>{{ ans.ai_score|default:ans.teacher_score|floatformat:1 }}</td>
+                    <td>{{ ans.question.marks }}</td>
+                    <td>
+                        {% if ans.ai_score == ans.question.marks %}
+                            <span class="badge badge-success">Excellent</span>
+                        {% elif ans.ai_score >= ans.question.marks|add:"-1" %}
+                            <span class="badge badge-warning">Good</span>
+                        {% else %}
+                            <span class="badge badge-danger">Needs Improvement</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No answers recorded.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <hr class="border-light my-5">
+
+    <!-- Proctoring report -->
+    <h3 class="mb-4">🛡️ Proctoring Report</h3>
+    {% if violations %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Violation</th>
+                        <th>Confidence</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in violations %}
+                    <tr>
+                        <td>{{ v.get_violation_type_display }}</td>
+                        <td>{{ v.confidence }}%</td>
+                        <td>{{ v.timestamp|date:"M d, Y H:i:s" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-success d-flex align-items-center gap-3" role="alert">
+            <span style="font-size: 1.5rem;">✅</span>
+            <div>
+                <strong>No Violations</strong> – Exam integrity maintained throughout.
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Action buttons -->
+    <div class="d-flex flex-wrap gap-3 justify-content-center mt-5">
+        <a href="{% url 'download_result_pdf' exam.id %}" class="btn btn-primary">
+            ⬇ Download Result PDF
+        </a>
+        <a href="{% url 'exam_list' %}" class="btn btn-secondary">
+            📝 Take Another Exam
+        </a>
+        <a href="{% url 'student_dashboard' %}" class="btn btn-secondary">
+            🏠 Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

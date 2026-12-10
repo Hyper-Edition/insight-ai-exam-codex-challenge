@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Violation Evidence - {{ violation.student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card bg-black border-secondary">
+            <div class="card-header bg-black border-secondary d-flex justify-content-between align-items-center">
+                <h3 class="h5 mb-0"><i class="fas fa-exclamation-triangle text-danger me-2"></i>Cheating Evidence</h3>
+                <span class="badge bg-{% if violation.confidence >= 80 %}danger{% elif violation.confidence >= 60 %}warning{% else %}info{% endif %}">
+                    Confidence: {{ violation.confidence }}%
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong>Student:</strong> {{ violation.student.full_name }}</p>
+                        <p><strong>Reg. No.:</strong> {{ violation.student.registration_number }}</p>
+                        <p><strong>Exam:</strong> {{ violation.exam.title }}</p>
+                        <p><strong>Violation:</strong> {{ violation.get_violation_type_display }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Timestamp:</strong> {{ violation.timestamp|date:"F d, Y - H:i:s" }}</p>
+                        <p><strong>Description:</strong> {{ violation.description|default:"—" }}</p>
+                        <p><strong>Weight:</strong> {{ violation.weight }}</p>
+                    </div>
+                </div>
+
+                <div class="text-center mb-4">
+                    <h5>Captured Evidence</h5>
+                    {% if violation.screenshot %}
+                        <img src="{{ violation.screenshot.url }}" class="img-fluid rounded border border-secondary"
+                             alt="Violation screenshot" style="max-height: 400px;">
+                        <p class="text-muted mt-2">
+                            <i class="fas fa-camera"></i> Captured at {{ violation.timestamp|date:"H:i:s" }}
+                        </p>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-circle"></i> No screenshot was captured for this violation.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a href="javascript:history.back()" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <div>
+                        <a href="#" class="btn btn-warning" onclick="window.print()">
+                            <i class="fas fa-print"></i> Print
+                        </a>
+                        <a href="#" class="btn btn-success">
+                            <i class="fas fa-check"></i> Mark as Reviewed
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

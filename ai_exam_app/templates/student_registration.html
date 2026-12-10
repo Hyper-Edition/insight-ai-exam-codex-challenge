@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Student Registration - AI Proctoring{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary text-center">
+                <i class="fas fa-user-graduate fa-3x text-primary mb-2"></i>
+                <h2 class="h4">Student Registration</h2>
+                <p class="text-muted small">Enroll with face capture for AI proctoring</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{% url 'student_registration' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" name="full_name" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Registration Number</label>
+                            <input type="text" name="registration_number" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Roll Number</label>
+                            <input type="text" name="roll_number" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Semester</label>
+                            <select name="semester" class="form-select bg-dark text-white border-secondary" required>
+                                <option value="">Select</option>
+                                {% for i in "12345678" %}<option value="{{ i }}">{{ i }} Semester</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Gender</label>
+                            <select name="gender" class="form-select bg-dark text-white border-secondary">
+                                <option>Male</option><option>Female</option><option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Department</label>
+                            <input type="text" name="department" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" name="phone_no" class="form-control bg-dark text-white border-secondary" placeholder="10-digit" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" name="username" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control bg-dark text-white border-secondary" minlength="8" autocomplete="new-password" required>
+                            <small class="text-muted">At least 8 characters.</small>
+                        </div>
+                    </div>
+
+                    <!-- FACE CAPTURE SECTION -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <label class="form-label fw-bold"><i class="fas fa-camera me-2 text-info"></i>Face Enrollment</label>
+                        <div class="row align-items-center">
+                            <div class="col-md-6 text-center">
+                                <video id="video" width="240" height="180" autoplay class="border border-secondary rounded"></video>
+                                <div class="mt-2">
+                                    <button type="button" onclick="captureFace()" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-camera-retro me-1"></i>Capture
+                                    </button>
+                                    <button type="button" onclick="restartCamera()" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-redo-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6 text-center">
+                                <canvas id="canvas" width="240" height="180" style="display: none;"></canvas>
+                                <div id="capturedPreview" class="border border-secondary rounded d-flex align-items-center justify-content-center bg-black" style="width: 240px; height: 180px;">
+                                    <span class="text-muted small">Captured face will appear here</span>
+                                </div>
+                                <input type="hidden" name="face_image" id="face_image">
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2">Please look directly at the camera and capture a clear front-facing photo.</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-2">
+                        <i class="fas fa-user-plus me-2"></i>Register with Face ID
+                    </button>
+                </form>
+
+                <div class="mt-4 text-center">
+                    Already have an account? <a href="{% url 'student_login' %}" class="text-info">Login here</a>
+                </div>
+                <div class="mt-2 text-center small">
+                    <a href="{% url 'index' %}">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let context = canvas.getContext('2d');
+    let capturedPreview = document.getElementById('capturedPreview');
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => { video.srcObject = stream; })
+        .catch(err => { alert('Camera access required for registration.'); });
+
+    function captureFace() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        let imageData = canvas.toDataURL('image/png');
+        document.getElementById('face_image').value = imageData;
+        capturedPreview.innerHTML = `<img src="${imageData}" width="240" height="180" class="rounded">`;
+    }
+
+    function restartCamera() {
+        let stream = video.srcObject;
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; });
+        capturedPreview.innerHTML = '<span class="text-muted small">Captured face will appear here</span>';
+        document.getElementById('face_image').value = '';
+    }
+</script>
+{% endblock %}

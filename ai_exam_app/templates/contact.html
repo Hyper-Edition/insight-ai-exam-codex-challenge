@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Based Online Exam Proctoring System - Contact{% endblock %}
+
+{% block header %}
+    <header>
+        <img src="{% static 'images/insight.png' %}"
+             id="site-logo"
+             data-dark="{% static 'images/insight.png' %}"
+             data-light="{% static 'images/invert_insight.png' %}"
+             alt="Insight Logo"
+             class="logo-img">
+        <h1>INSIGHT</h1>
+        <p>Secure • Smart • AI-Powered Online Examination Platform</p>
+        <nav>
+            <a href="{% url 'index' %}"><i class="fas fa-home"></i> Home</a>
+            <a href="{% url 'student_login' %}"><i class="fas fa-user-graduate"></i> Student Login</a>
+            <a href="{% url 'admin_login' %}"><i class="fas fa-user-shield"></i> Admin Login</a>
+            <a href="{% url 'teacher_login' %}"><i class="fas fa-chalkboard-teacher"></i> Teacher Login</a>
+            <a href="{% url 'about' %}"><i class="fas fa-info-circle"></i> About</a>
+            <a href="{% url 'contact' %}" class="active"><i class="fas fa-envelope"></i> Contact</a>
+        </nav>
+    </header>
+{% endblock %}
+
+{% block content %}
+    <div class="contact-container">
+        <div class="contact-header">
+            <h1>Contact Us</h1>
+            <p>Have questions, feedback, or need support? We're here to help! Reach out to our team through any of the channels below or send us a message directly.</p>
+        </div>
+
+        <div class="contact-grid">
+            <div class="contact-info-card">
+                <h3>Get in Touch</h3>
+
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Email Support</h4>
+                        <p>
+                            <a href="mailto:{{ support_email|default:'support@aiexamproctor.edu' }}">{{ support_email|default:'support@aiexamproctor.edu' }}</a><br>
+                            <small>Response time: 24 hours</small>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Phone Support</h4>
+                        <p>
+                            <a href="tel:{{ support_phone|default:'+15551234567' }}">{{ support_phone|default:'+1 (555) 123-4567' }}</a><br>
+                            <small>Mon-Fri: 9 AM - 6 PM EST</small>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Office Address</h4>
+                        <p>
+                            {{ office_address|default:'Computer Engineering Department<br>Tech Innovation Campus<br>123 Innovation Drive<br>San Francisco, CA 94107' }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Business Hours</h4>
+                        <p>
+                            {{ business_hours|default:'Monday - Friday: 9:00 AM - 6:00 PM EST<br>Saturday: 10:00 AM - 4:00 PM EST<br>Sunday: Closed' }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Emergency Technical Support</h4>
+                        <p>
+                            <a href="mailto:{{ emergency_email|default:'emergency@aiexamproctor.edu' }}">{{ emergency_email|default:'emergency@aiexamproctor.edu' }}</a><br>
+                            <small>24/7 for active exam emergencies</small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="contact-form-card">
+                <h3>Send us a Message</h3>
+                <form method="post" action="{% url 'contact' %}">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" name="name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="role">Your Role</label>
+                        <select id="role" name="role" class="form-control">
+                            <option value="">Select your role</option>
+                            <option value="student">Student</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="administrator">Administrator</option>
+                            <option value="parent">Parent</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">Subject *</label>
+                        <input type="text" id="subject" name="subject" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="message">Message *</label>
+                        <textarea id="message" name="message" class="form-control" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="newsletter" checked>
+                            Subscribe to our newsletter for updates and tips
+                        </label>
+                    </div>
+                    <button type="submit" class="btn-submit" id="submitBtn">
+                        <i class="fas fa-paper-plane"></i> Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="faq-section">
+            <h2 style="text-align: center; margin-bottom: 1rem;">Frequently Asked Questions</h2>
+            <p style="text-align: center; color: var(--gray-400); margin-bottom: 2rem;">Find quick answers to common questions about our AI proctoring system</p>
+
+            <div class="faq-card">
+                {% for faq in faqs %}
+                <div class="faq-item">
+                    <div class="faq-question">
+                        {{ faq.question }}
+                        <i class="fas fa-plus faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>{{ faq.answer }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <!-- Default project-related FAQs if none are provided -->
+                <div class="faq-item">
+                    <div class="faq-question">
+                        How does the AI detect cheating during an exam?
+                        <i class="fas fa-plus faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Our system uses multiple AI models: face detection to verify identity, object detection to spot prohibited items (phones, books), gaze tracking to detect suspicious eye movements, and browser monitoring for tab switches or copy-paste attempts. All detections are logged with confidence scores.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        What happens if I'm falsely flagged for cheating?
+                        <i class="fas fa-plus faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>All flagged incidents are reviewed by the teacher. You can see the evidence (screenshots) and the teacher may dismiss the alert. The system also allows teachers to set custom thresholds to reduce false positives.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        Can I use the system on a mobile device?
+                        <i class="fas fa-plus faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Currently we recommend using a desktop or laptop with a webcam for the best experience. Mobile support is planned for a future update.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        How are my video and data protected?
+                        <i class="fas fa-plus faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Your browser sends sampled webcam frames for the checks enabled in your exam. Frames attached to alerts are saved as evidence for authorized staff. Use this service over HTTPS outside localhost, and refer to your institution’s privacy policy for retention details.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        What are the technical requirements for taking an exam?
+                        <i class="fas fa-plus faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>You need a computer with a stable internet connection, a working webcam, and a modern browser (Chrome, Firefox, Edge). The system works best in a quiet, well-lit environment.</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- FAQ toggle script (works with dynamically loaded FAQs) -->
+    <script>
+        document.querySelectorAll('.faq-question').forEach(question => {
+            question.addEventListener('click', () => {
+                const item = question.parentElement;
+                const answer = question.nextElementSibling;
+                // Close other open FAQs
+                document.querySelectorAll('.faq-item').forEach(otherItem => {
+                    if (otherItem !== item && otherItem.classList.contains('active')) {
+                        otherItem.classList.remove('active');
+                        otherItem.querySelector('.faq-answer').classList.remove('active');
+                    }
+                });
+                item.classList.toggle('active');
+                answer.classList.toggle('active');
+            });
+        });
+    </script>
+{% endblock %}

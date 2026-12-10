@@ -1,0 +1,296 @@
+<!-- ai_exam_app/templates/base.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Exam Proctoring System{% endblock %}</title>
+
+    <!-- Bootstrap 5 Dark Theme + Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" type="image/png" href="{% static 'images/insight_favicon.png' %}">
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="app-shell">
+
+    {% block header %}
+        {% if request.path != '/student/login/' and request.path != '/teacher/login/' and request.path != '/admin/login/' and request.path != '/student/register/' and request.path != '/teacher/register/' and request.path != '/forgot-password/' %}
+        <nav class="navbar navbar-expand-lg navbar-dark bg-black sticky-top shadow-lg border-bottom border-secondary">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" href="{% url 'index' %}">
+                    <img id="site-logo" src="{% static 'images/insight.png' %}" data-dark="{% static 'images/insight.png' %}" data-light="{% static 'images/invert_insight.png' %}" alt="Insight Logo" class="logo-img">
+                    INSIGHT
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarMain">
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+
+{% if request.session.role %}
+
+    <!-- ================= ADMIN ================= -->
+    {% if request.session.role == 'admin' %}
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'admin_dashboard' %}">
+                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'teacher_management' %}">
+                <i class="fas fa-chalkboard-teacher me-1"></i>Teachers
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'student_management' %}">
+                <i class="fas fa-user-graduate me-1"></i>Students
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'exam_monitoring' %}">
+                <i class="fas fa-file-alt me-1"></i>Exams
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'activity_log' %}">
+                <i class="fas fa-history me-1"></i>Activity Log
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'cheating_evidence' %}">
+                <i class="fas fa-exclamation-triangle me-1"></i>Violations
+            </a>
+        </li>
+
+        <!-- ADMIN DROPDOWN (ONLY LOGOUT) -->
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                <i class="fas fa-user-shield me-1"></i> {{ request.session.username }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                <li>
+                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                        <button class="dropdown-item text-danger" type="submit"><i class="fas fa-sign-out-alt me-2"></i>Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </li>
+
+
+    <!-- ================= TEACHER ================= -->
+    {% elif request.session.role == 'teacher' %}
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'teacher_dashboard' %}">
+                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'create_exam' %}">
+                <i class="fas fa-plus-circle me-1"></i>Create Exam
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'teacher_payment' %}">
+                <i class="fas fa-credit-card me-1"></i>Plans
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'cheating_report' %}">
+                <i class="fas fa-exclamation-triangle me-1"></i>Violations
+            </a>
+        </li>
+
+        <!-- TEACHER DROPDOWN -->
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                <i class="fas fa-user-circle me-1"></i> {{ request.session.username }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" href="{% url 'teacher_profile' %}">
+                        <i class="fas fa-id-card me-2"></i>Profile
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                        <button class="dropdown-item text-danger" type="submit"><i class="fas fa-sign-out-alt me-2"></i>Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </li>
+
+
+    <!-- ================= STUDENT ================= -->
+    {% elif request.session.role == 'student' %}
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'student_dashboard' %}">
+                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'exam_list' %}">
+                <i class="fas fa-file-alt me-1"></i>Exams
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'results_overview' %}">
+                <i class="fas fa-chart-line me-1"></i>Results
+            </a>
+        </li>
+
+        <!-- STUDENT DROPDOWN -->
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                <i class="fas fa-user-circle me-1"></i> {{ request.session.username }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" href="{% url 'student_profile' %}">
+                        <i class="fas fa-id-card me-2"></i>Profile
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                        <button class="dropdown-item text-danger" type="submit"><i class="fas fa-sign-out-alt me-2"></i>Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </li>
+
+    {% endif %}
+
+{% else %}
+
+    <!-- GUEST MENU -->
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'index' %}">
+            <i class="fas fa-home me-1"></i>Home
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'student_login' %}">
+            <i class="fas fa-user-graduate me-1"></i>Student
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'teacher_login' %}">
+            <i class="fas fa-chalkboard-teacher me-1"></i>Teacher
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'admin_login' %}">
+            <i class="fas fa-user-shield me-1"></i>Admin
+        </a>
+    </li>
+
+{% endif %}
+
+</ul>
+
+                </div>
+            </div>
+        </nav>
+        {% endif %}
+    {% endblock %}
+
+    <!-- MESSAGES -->
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show bg-{{ message.tags }} text-white border-0" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>{{ message }}
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- MAIN CONTENT -->
+    <main class="container app-main my-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer-glass mt-5">
+    <div class="container py-4 text-center">
+
+        <h5 class="fw-bold mb-2">
+            <img src="{% static 'images/insight.png' %}" alt="" class="">
+            INSIGHT – AI Examination System
+        </h5>
+
+        <p class="small text-muted mb-2">
+            Secure • Intelligent • Automated Proctoring
+        </p>
+
+        <p class="small text-muted mb-3">
+            © 2026 INSIGHT. All rights reserved.
+        </p>
+
+        <div class="footer-links">
+            <a href="{% url 'about' %}">
+                <i class="fas fa-info-circle me-1"></i>About
+            </a>
+
+            <a href="{% url 'contact' %}">
+                <i class="fas fa-headset me-1"></i>Support
+            </a>
+
+            <a href="https://github.com/Hyper-Edition/Insight-AI-Exam-Proctoring-System-" target="_blank">
+                <i class="fab fa-github me-1"></i>GitHub
+            </a>
+        </div>
+
+    </div>
+</footer>
+
+
+    <!-- Bootstrap JS + Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrfToken = getCookie('csrftoken');
+
+    // Global function to update logo based on current theme
+    function updateLogoForTheme() {
+        const logo = document.getElementById('site-logo');
+        if (!logo) return;
+        const isLight = document.body.classList.contains('light-mode');
+        logo.src = isLight ? logo.dataset.light : logo.dataset.dark;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            document.body.classList.add('light-mode');
+        }
+        updateLogoForTheme();
+    });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

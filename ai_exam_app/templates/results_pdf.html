@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Result - {{ exam.title }}</title>
+    <style>
+        body { font-family: Helvetica, Arial, sans-serif; margin: 20px; line-height: 1.5; }
+        h1 { color: #4e73df; border-bottom: 2px solid #4e73df; padding-bottom: 10px; }
+        h2, h3 { color: #2c3e50; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; color: #4e73df; }
+        .score-box { background: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        .footer { margin-top: 30px; font-size: 0.8em; color: #7f8c8d; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>AI Proctor – Exam Result</h1>
+    <h2>{{ exam.title }} ({{ exam.exam_code }})</h2>
+    <p><strong>Student:</strong> {{ student.full_name }} ({{ student.roll_number }})</p>
+    <p><strong>Completed on:</strong> {{ attempt.started_at|date:"F j, Y | g:i A" }}</p>
+
+    <div class="score-box">
+        <h3>Overall Score</h3>
+        <p style="font-size: 24px;">{{ percentage }}%</p>
+        <p><strong>Total Marks:</strong> {{ attempt.total_score|floatformat:1 }} / {{ exam.total_marks }}</p>
+        <p><strong>Grade:</strong> {{ grade }}</p>
+    </div>
+
+    <h3>Detailed Breakdown</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Question</th>
+                <th>Type</th>
+                <th>Your Answer</th>
+                <th>Marks Obtained</th>
+                <th>Max Marks</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ans in answers %}
+            <tr>
+                <td>{{ ans.question.text|truncatewords:15 }}</td>
+                <td>{{ ans.question.get_question_type_display }}</td>
+                <td>{{ ans.answer_text|default:"—" }}</td>
+                <td>{{ ans.ai_score|default:ans.teacher_score|floatformat:1 }}</td>
+                <td>{{ ans.question.marks }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if violations %}
+    <h3>Proctoring Report</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Violation</th>
+                <th>Confidence</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in violations %}
+            <tr>
+                <td>{{ v.get_violation_type_display }}</td>
+                <td>{{ v.confidence }}%</td>
+                <td>{{ v.timestamp|date:"M d, Y H:i:s" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p><strong>No Violations</strong> – Exam integrity maintained.</p>
+    {% endif %}
+
+    <div class="footer">
+        <p>© 2026 AI Based Online Exam Proctoring System – Generated on {% now "F j, Y" %}</p>
+    </div>
+</body>
+</html>

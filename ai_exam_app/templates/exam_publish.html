@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Publish Exam{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary">
+                <h3 class="h5 mb-0"><i class="fas fa-rocket me-2 text-success"></i>Publish Examination</h3>
+            </div>
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="fas fa-shield-alt fa-4x text-info mb-3"></i>
+                    <h4>{{ exam.title }}</h4>
+                    <p class="text-muted">{{ exam.description|default:"No description"|truncatechars:100 }}</p>
+                </div>
+
+                <!-- 🔥 Exam Code Display -->
+                <div class="bg-dark p-4 rounded border border-secondary mb-4 text-center">
+                    <small class="text-white-50">Unique Exam Access Code</small>
+                    <div class="display-4 fw-bold text-warning mt-2" style="letter-spacing:5px;">
+                        {{ exam.exam_code }}
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-outline-light btn-sm"
+                                onclick="navigator.clipboard.writeText('{{ exam.exam_code }}')">
+                            <i class="fas fa-copy me-1"></i> Copy Code
+                        </button>
+                    </div>
+                    <p class="text-muted small mt-2">
+                        Students can use this code after you publish the exam.
+                    </p>
+                </div>
+
+                <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                    <label class="form-label text-white-50 small" for="examLink">Direct student link</label>
+                    <div class="input-group">
+                        <input id="examLink" class="form-control bg-black text-white border-secondary" value="{{ exam_link }}" readonly>
+                        <button class="btn btn-outline-light" type="button" onclick="copyExamLink()"><i class="fas fa-copy me-1"></i>Copy link</button>
+                    </div>
+                    <p class="text-muted small mt-2 mb-0">After publishing, students sign in first; the link returns them directly to this exam.</p>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <div class="bg-dark p-3 rounded border border-secondary">
+                            <small class="text-white-50">Start Time</small>
+                            <div class="fw-bold">{{ exam.start_time|date:"M d, Y - H:i" }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-dark p-3 rounded border border-secondary">
+                            <small class="text-white-50">Duration</small>
+                            <div class="fw-bold">{{ exam.duration }} minutes</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Publish / Unpublish actions -->
+                <div class="d-flex gap-3 justify-content-center mt-4">
+                    {% if not exam.is_published %}
+                        <form method="post" action="{% url 'publish_exam' exam.id %}">{% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-lg px-5"><i class="fas fa-check-circle me-2"></i>Publish Now</button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'unpublish_exam' exam.id %}">{% csrf_token %}
+                            <button type="submit" class="btn btn-warning btn-lg px-5"><i class="fas fa-pause-circle me-2"></i>Unpublish</button>
+                        </form>
+                    {% endif %}
+                </div>
+                <p class="text-muted small text-center mt-2">
+                    {% if not exam.is_published %}
+                        Students will see the exam and can join using the code.
+                    {% endif %}
+                </p>
+
+                <hr class="border-secondary my-4">
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function copyExamLink() {
+        const link = document.getElementById('examLink').value;
+        try {
+            await navigator.clipboard.writeText(link);
+            alert('Exam link copied.');
+        } catch (_) {
+            const input = document.getElementById('examLink');
+            input.select();
+            document.execCommand('copy');
+            alert('Exam link copied.');
+        }
+    }
+</script>
+{% endblock %}

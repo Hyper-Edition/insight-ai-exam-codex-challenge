@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}INSIGHT — Online exams, made clearer{% endblock %}
+
+{% block extra_css %}
+<style>
+    .app-main:has(.insight-home) { max-width: none; width: 100%; padding: 0; margin: 0 !important; }
+    .insight-home { --ink:#edf3ff; --muted:#a6b4cc; --line:rgba(189,208,242,.14); color:var(--ink); overflow:hidden; }
+    .insight-wrap { width:min(1160px, calc(100% - 40px)); margin:0 auto; }
+    .insight-top { display:flex; justify-content:space-between; align-items:center; padding:26px 0; }
+    .insight-brand { display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.14em; color:var(--ink); }
+    .insight-brand img { width:38px; height:38px; object-fit:contain; }
+    .insight-nav { display:flex; align-items:center; gap:24px; }
+    .insight-nav a { color:var(--muted); text-decoration:none; font-size:.92rem; }
+    .insight-nav a:hover { color:white; }
+    .insight-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:12px 18px; border-radius:10px; border:1px solid transparent; background:#b9f37c; color:#13200e !important; text-decoration:none; font-weight:750; transition:.2s ease; }
+    .insight-button:hover { transform:translateY(-2px); background:#c9ff90; }
+    .insight-button.ghost { color:var(--ink) !important; background:rgba(255,255,255,.04); border-color:var(--line); }
+    .insight-hero { display:grid; grid-template-columns:1.05fr .95fr; gap:52px; align-items:center; padding:72px 0 78px; }
+    .insight-eyebrow { display:inline-flex; align-items:center; gap:9px; padding:7px 12px; border:1px solid var(--line); border-radius:30px; color:#c8f7a2; font-size:.82rem; }
+    .insight-eyebrow i { font-size:.55rem; }
+    .insight-hero h1 { max-width:650px; margin:22px 0 18px; font-size:clamp(2.8rem,6vw,5rem); line-height:1.02; letter-spacing:-.055em; font-weight:800; }
+    .insight-hero h1 span { color:#b9f37c; }
+    .insight-hero-copy { max-width:570px; color:var(--muted); font-size:1.08rem; line-height:1.75; }
+    .insight-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+    .insight-proof { display:flex; gap:26px; margin-top:34px; color:var(--muted); font-size:.86rem; }
+    .insight-proof strong { color:var(--ink); font-size:1.1rem; display:block; margin-bottom:3px; }
+    .exam-preview { position:relative; padding:17px; border:1px solid var(--line); border-radius:20px; background:linear-gradient(145deg,rgba(37,57,85,.92),rgba(17,28,47,.94)); box-shadow:0 30px 80px rgba(0,0,0,.32); transform:rotate(1deg); }
+    .preview-top { display:flex; justify-content:space-between; align-items:center; padding:3px 3px 15px; color:var(--muted); font-size:.8rem; }
+    .preview-status { color:#b9f37c; }
+    .preview-card { background:#f4f7fc; color:#172235; border-radius:13px; padding:23px; }
+    .preview-kicker { color:#60728d; font-size:.76rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+    .preview-card h3 { font-size:1.25rem; margin:8px 0 5px; }
+    .preview-card p { color:#687992; font-size:.85rem; }
+    .preview-choice { padding:11px 12px; margin-top:8px; border:1px solid #e0e6ef; border-radius:9px; font-size:.84rem; }
+    .preview-choice.selected { background:#eef8e6; border-color:#b9e99a; }
+    .preview-footer { display:flex; justify-content:space-between; align-items:center; margin-top:16px; color:#687992; font-size:.8rem; }
+    .preview-next { color:#172235; background:#b9f37c; border-radius:7px; padding:8px 13px; font-weight:700; }
+    .preview-note { position:absolute; right:-20px; bottom:35px; background:#17263b; border:1px solid var(--line); border-radius:12px; padding:13px 16px; box-shadow:0 12px 30px #070d17aa; }
+    .preview-note strong { color:#c9ff90; display:block; font-size:.92rem; }
+    .preview-note small { color:var(--muted); }
+    .insight-strip { border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:rgba(255,255,255,.018); }
+    .insight-strip-inner { min-height:78px; display:flex; align-items:center; justify-content:space-between; gap:20px; color:var(--muted); font-size:.88rem; }
+    .insight-strip-inner span { display:flex; align-items:center; gap:10px; }
+    .insight-strip-inner i { color:#b9f37c; }
+    .insight-section { padding:82px 0; }
+    .insight-section-heading { max-width:650px; margin-bottom:32px; }
+    .insight-section-heading .label { color:#b9f37c; font-size:.78rem; font-weight:750; text-transform:uppercase; letter-spacing:.14em; }
+    .insight-section-heading h2 { margin:12px 0; font-size:clamp(2rem,4vw,3rem); letter-spacing:-.04em; }
+    .insight-section-heading p { color:var(--muted); line-height:1.7; }
+    .role-grid,.feature-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+    .role-card,.feature-card { border:1px solid var(--line); border-radius:16px; padding:25px; background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018)); }
+    .role-icon,.feature-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; color:#c9ff90; background:rgba(185,243,124,.1); font-size:1.1rem; }
+    .role-card h3,.feature-card h3 { margin:19px 0 8px; font-size:1.2rem; }
+    .role-card p,.feature-card p { min-height:50px; margin:0 0 17px; color:var(--muted); line-height:1.65; font-size:.92rem; }
+    .role-link { color:#c9ff90; text-decoration:none; font-weight:700; }
+    .role-link:hover { color:white; }
+    .feature-grid { grid-template-columns:repeat(3,1fr); }
+    .feature-card { padding:22px; }
+    .feature-card p { min-height:72px; margin-bottom:0; }
+    .trial-panel { display:grid; grid-template-columns:1fr auto; align-items:center; gap:30px; padding:32px; border:1px solid rgba(185,243,124,.3); border-radius:18px; background:radial-gradient(ellipse at 0 0,rgba(185,243,124,.12),transparent 65%),#142238; }
+    .trial-panel h2 { margin:0 0 8px; font-size:1.65rem; }
+    .trial-panel p { color:var(--muted); margin:0; line-height:1.65; }
+    .insight-join { display:flex; gap:10px; max-width:490px; }
+    .insight-join input { min-width:0; flex:1; background:#0d192b; border:1px solid var(--line); color:var(--ink); border-radius:9px; padding:12px 14px; }
+    .insight-bottom { padding:24px 0 36px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:20px; color:var(--muted); font-size:.85rem; }
+    .insight-bottom a { color:var(--muted); text-decoration:none; margin-left:18px; }
+    @media(max-width:850px) { .insight-hero { grid-template-columns:1fr; padding-top:45px; } .exam-preview { max-width:560px; } .feature-grid { grid-template-columns:repeat(2,1fr); } .trial-panel { grid-template-columns:1fr; } }
+    @media(max-width:600px) { .insight-wrap { width:min(100% - 30px,1160px); } .insight-top { padding:18px 0; } .insight-nav a:not(.insight-button) { display:none; } .insight-hero { gap:34px; padding:38px 0 50px; } .insight-proof { gap:15px; flex-wrap:wrap; } .insight-strip-inner { justify-content:flex-start; overflow:auto; padding:17px 0; } .insight-strip-inner span { white-space:nowrap; } .insight-section { padding:58px 0; } .role-grid,.feature-grid { grid-template-columns:1fr; } .trial-panel { padding:23px; } .insight-join { flex-direction:column; } .preview-note { right:-5px; bottom:15px; } .insight-bottom { flex-direction:column; } }
+</style>
+{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<div class="insight-home">
+    <div class="insight-wrap">
+        <nav class="insight-top" aria-label="Main navigation">
+            <a class="insight-brand text-decoration-none" href="{% url 'index' %}">
+                <img src="{% static 'images/insight.png' %}" alt="">
+                <span>INSIGHT</span>
+            </a>
+            <div class="insight-nav">
+                <a href="#how-it-works">How it works</a>
+                <a href="#features">Features</a>
+                <a href="{% url 'student_login' %}">Student login</a>
+                <a class="insight-button" href="{% url 'teacher_registration' %}">Get started <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </nav>
+
+        <section class="insight-hero">
+            <div>
+                <div class="insight-eyebrow"><i class="fa-solid fa-circle"></i> ONLINE EXAMS, MADE CLEARER</div>
+                <h1>Better exams.<br><span>Less busywork.</span></h1>
+                <p class="insight-hero-copy">Create an exam, share one simple link or code, and see every learner’s results in one place. AI tools help teachers review exam activity while students focus on their work.</p>
+                <div class="insight-actions">
+                    <a class="insight-button" href="{% url 'teacher_registration' %}">Create your first exam <i class="fa-solid fa-arrow-right"></i></a>
+                    <a class="insight-button ghost" href="{% url 'enter_exam_code' %}">I have an exam code</a>
+                </div>
+                <div class="insight-proof">
+                    <div><strong>{{ total_exams|default:"0" }}</strong>published exams</div>
+                    <div><strong>{{ total_students|default:"0" }}</strong>learners registered</div>
+                    <div><strong>AI-assisted</strong>exam review</div>
+                </div>
+            </div>
+            <div class="exam-preview" aria-label="Preview of a student exam">
+                <div class="preview-top"><span><i class="fa-regular fa-clock me-2"></i> Biology · 45 min</span><span class="preview-status"><i class="fa-solid fa-shield-halved me-1"></i> Secure session</span></div>
+                <div class="preview-card">
+                    <div class="preview-kicker">Question 04 <span class="float-end">4 points</span></div>
+                    <h3>Which process do plants use to make food?</h3>
+                    <p>Select one answer to continue.</p>
+                    <div class="preview-choice">A&nbsp;&nbsp; Respiration</div>
+                    <div class="preview-choice selected">B&nbsp;&nbsp; Photosynthesis <i class="fa-solid fa-check float-end text-success"></i></div>
+                    <div class="preview-choice">C&nbsp;&nbsp; Fermentation</div>
+                    <div class="preview-choice">D&nbsp;&nbsp; Transpiration</div>
+                    <div class="preview-footer"><span>3 of 12 answered</span><span class="preview-next">Next question <i class="fa-solid fa-arrow-right ms-1"></i></span></div>
+                </div>
+                <div class="preview-note"><strong><i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI-assisted review</strong><small>Signals for teacher review</small></div>
+            </div>
+        </section>
+    </div>
+
+    <div class="insight-strip"><div class="insight-wrap insight-strip-inner">
+        <span><i class="fa-solid fa-link"></i> Share by link or exam code</span>
+        <span><i class="fa-solid fa-chart-simple"></i> Results in one dashboard</span>
+        <span><i class="fa-solid fa-user-shield"></i> Optional AI proctoring</span>
+        <span><i class="fa-solid fa-mobile-screen"></i> Works in the browser</span>
+    </div></div>
+
+    <div class="insight-wrap">
+        <section class="insight-section" id="how-it-works">
+            <div class="insight-section-heading"><div class="label">One platform, two simple paths</div><h2>Everything starts with your role.</h2><p>Teachers prepare and share exams. Students join, take the exam, and come back to review their results.</p></div>
+            <div class="role-grid">
+                <article class="role-card">
+                    <div class="role-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+                    <h3>For teachers</h3>
+                    <p>Build exams and questions, set a schedule, choose AI monitoring options, and share a unique code or link with your class.</p>
+                    <a class="role-link" href="{% url 'teacher_registration' %}">Create a teacher account <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </article>
+                <article class="role-card">
+                    <div class="role-icon"><i class="fa-solid fa-user-graduate"></i></div>
+                    <h3>For students</h3>
+                    <p>Sign in, enter your teacher’s exam code or open their direct link, complete the exam, and revisit your results.</p>
+                    <a class="role-link" href="{% url 'student_login' %}">Go to student sign in <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </article>
+            </div>
+        </section>
+
+        <section class="insight-section pt-0" id="features">
+            <div class="insight-section-heading"><div class="label">From setup to results</div><h2>Less admin around every exam.</h2><p>Keep exam creation, student access, review, and results connected in one place.</p></div>
+            <div class="feature-grid">
+                <article class="feature-card"><div class="feature-icon"><i class="fa-solid fa-list-check"></i></div><h3>Create your exam</h3><p>Add questions, set the duration and schedule, then publish when you are ready.</p></article>
+                <article class="feature-card"><div class="feature-icon"><i class="fa-solid fa-qrcode"></i></div><h3>Share one code</h3><p>Every exam gets a unique access code. Students can also open the direct exam link.</p></article>
+                <article class="feature-card"><div class="feature-icon"><i class="fa-solid fa-chart-line"></i></div><h3>Review results</h3><p>See student attempts and scores, and review written responses from your dashboard.</p></article>
+                <article class="feature-card"><div class="feature-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div><h3>AI-assisted monitoring</h3><p>Optional camera and browser signals can help identify moments for a teacher to review.</p></article>
+                <article class="feature-card"><div class="feature-icon"><i class="fa-solid fa-clock"></i></div><h3>Choose the schedule</h3><p>Set a start time and duration so learners know when their exam is available.</p></article>
+                <article class="feature-card"><div class="feature-icon"><i class="fa-solid fa-file-arrow-down"></i></div><h3>Keep a record</h3><p>Students can view past results and download a record of a completed exam.</p></article>
+            </div>
+        </section>
+
+        <section class="insight-section pt-0">
+            <div class="trial-panel">
+                <div><h2>Start with 10 exam creations</h2><p>Try INSIGHT with your first ten exams. After that, choose a teacher subscription or pay per exam to keep creating.</p></div>
+                <a class="insight-button" href="{% url 'teacher_registration' %}">Start your teacher account <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </section>
+
+        <footer class="insight-bottom">
+            <span>© 2026 INSIGHT · Online examination platform</span>
+            <span><a href="{% url 'about' %}">About</a><a href="{% url 'contact' %}">Contact</a><a href="{% url 'teacher_login' %}">Teacher sign in</a></span>
+        </footer>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Cheating Report - Teacher{% endblock %}
+
+{% block content %}
+<h2 class="fw-light mb-4"><i class="fas fa-exclamation-triangle me-2 text-danger"></i>Cheating Detection Reports</h2>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-flag fa-2x text-warning mb-2"></i>
+                <h6>Total Violations</h6>
+                <p class="h3">{{ total_violations|default:"0" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-calendar-day fa-2x text-info mb-2"></i>
+                <h6>Today's Violations</h6>
+                <p class="h3">{{ todays_violations|default:"0" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-file-alt fa-2x text-success mb-2"></i>
+                <h6>Exams with alerts</h6>
+                <p class="h3">{{ exams_with_alerts|default:"0" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-image fa-2x text-danger mb-2"></i>
+                <h6>Evidence screenshots</h6>
+                <p class="h3">{{ evidence_count|default:"0" }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Violations Table -->
+<div class="card bg-black border-secondary shadow">
+    <div class="card-header bg-black border-secondary">
+        <h3 class="h5 mb-0"><i class="fas fa-list me-2"></i>Recent Violations</h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Exam</th>
+                        <th>Violation Type</th>
+                        <th>Confidence</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for violation in violations %}
+                    <tr>
+                        <td>{{ violation.student.registration_number }}</td>
+                        <td><i class="fas fa-user me-2"></i>{{ violation.student.full_name }}</td>
+                        <td>{{ violation.exam.title }}</td>
+                        <td>
+                            <span class="badge bg-{% if violation.violation_type == 'multiple_faces' %}warning{% elif violation.violation_type == 'no_face' %}danger{% else %}info{% endif %}">
+                                {{ violation.get_violation_type_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if violation.confidence >= 80 %}danger{% elif violation.confidence >= 60 %}warning{% else %}secondary{% endif %}">
+                                {{ violation.confidence }}%
+                            </span>
+                        </td>
+                        <td><small>{{ violation.timestamp|date:"M d, H:i" }}</small></td>
+                        <td>
+                            {% if violation.reviewed %}
+                                <span class="badge bg-success">Reviewed</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'violation_detail' violation.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> Review Evidence
+                            </a>
+                            <a href="#" class="btn btn-sm btn-outline-success"><i class="fas fa-check"></i> Dismiss</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <i class="fas fa-shield-alt fa-2x mb-2"></i>
+                            <p>No cheating incidents detected.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Violation Analysis -->
+<div class="card mt-4">
+    <h3>Violation Analysis</h3>
+    <div class="features-grid">
+        {% for item in violation_stats %}
+        <div class="feature-card">
+            <div class="feature-icon">{{ item.icon }}</div>
+            <h4>{{ item.label }}</h4>
+            <p>{{ item.percentage }}% of violations</p>
+            <p class="text-muted">{{ item.description }}</p>
+        </div>
+        {% empty %}
+        <p class="text-muted">No data available.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Report Actions -->
+<div class="card mt-4">
+    <h3>Report Actions</h3>
+    <div class="home-buttons">
+        <a href="{% url 'export_violations_report' %}" class="btn btn-primary">
+            <i class="fas fa-download"></i> Export Report
+        </a>
+        <a href="{% url 'violation_analytics' %}" class="btn btn-success">
+            <i class="fas fa-chart-bar"></i> Generate Analytics
+        </a>
+        <a href="{% url 'teacher_dashboard' %}" class="btn btn-warning">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

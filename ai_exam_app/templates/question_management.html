@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Question Management - {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>
+            <i class="fas fa-question-circle me-2 text-info"></i>
+            Question Bank - {{ exam.title }}
+        </h3>
+        <div>
+            <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#questionModal"
+                    onclick="clearModal()">
+                <i class="fas fa-plus me-2"></i>Add Question
+            </button>
+        </div>
+    </div>
+
+    <!-- Questions List -->
+    <div class="card bg-black border-secondary">
+        <div class="card-header bg-black border-secondary">
+            <h5 class="mb-0">Questions ({{ questions.count }})</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th style="width: 5%">#</th>
+                            <th style="width: 40%">Question</th>
+                            <th style="width: 15%">Type</th>
+                            <th style="width: 10%">Marks</th>
+                            <th style="width: 15%">Correct Answer</th>
+                            <th style="width: 15%">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for question in questions %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ question.text|truncatechars:60 }}</td>
+                            <td>
+                                <span class="badge bg-{% if question.question_type == 'mcq' %}primary{% elif question.question_type == 'true_false' %}warning{% else %}secondary{% endif %}">
+                                    {{ question.get_question_type_display }}
+                                </span>
+                            </td>
+                            <td>{{ question.marks }}</td>
+                            <td>
+                                {% if question.question_type == 'mcq' %}
+                                    Option {{ question.correct_option }}
+                                {% elif question.question_type == 'true_false' %}
+                                    {{ question.correct_option }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-warning"
+                                        onclick="editQuestion({{ question.id }})"
+                                        data-bs-toggle="modal" data-bs-target="#questionModal">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <form method="post" action="{% url 'delete_question' question.id %}"
+                                      style="display: inline;"
+                                      onsubmit="return confirm('Delete this question? This action cannot be undone.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                <i class="fas fa-file-alt fa-3x mb-3"></i>
+                                <p>No questions added yet. Click "Add Question" to create one.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Question Modal -->
+<div class="modal fade" id="questionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" id="modalTitle">Add New Question</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'question_management' exam.id %}" id="questionForm">
+                {% csrf_token %}
+                <input type="hidden" name="question_id" id="questionId" value="">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Question Type</label>
+                        <select name="question_type" id="questionType" class="form-select bg-dark text-white border-secondary" required>
+                            <option value="mcq">Multiple Choice</option>
+                            <option value="descriptive">Descriptive</option>
+                            <option value="true_false">True/False</option>
+                            <option value="short">Short Answer</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Question Text</label>
+                        <textarea name="text" id="questionText" rows="3" class="form-control bg-dark text-white border-secondary" required></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Marks</label>
+                            <input type="number" name="marks" id="questionMarks" class="form-control bg-dark text-white border-secondary" value="5" min="1" required>
+                        </div>
+                    </div>
+
+                    <!-- MCQ Options (hidden by default) -->
+                    <div id="mcqOptions" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label>Option A</label>
+                                <input type="text" name="option_a" id="optionA" class="form-control bg-dark text-white border-secondary" placeholder="Option A">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label>Option B</label>
+                                <input type="text" name="option_b" id="optionB" class="form-control bg-dark text-white border-secondary" placeholder="Option B">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label>Option C</label>
+                                <input type="text" name="option_c" id="optionC" class="form-control bg-dark text-white border-secondary" placeholder="Option C">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label>Option D</label>
+                                <input type="text" name="option_d" id="optionD" class="form-control bg-dark text-white border-secondary" placeholder="Option D">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label>Correct Answer</label>
+                            <select name="correct_option" id="correctOption" class="form-select bg-dark text-white border-secondary">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- True/False Options -->
+                    <div id="tfOptions" style="display: none;">
+                        <label>Correct Answer</label>
+                        <select name="correct_option" id="tfCorrect" class="form-select bg-dark text-white border-secondary">
+                            <option value="True">True</option>
+                            <option value="False">False</option>
+                        </select>
+                    </div>
+
+                    <!-- Descriptive / Short Answer – Model Answer (optional) -->
+                    <div id="descOptions" style="display: none;">
+                        <label>Model Answer (Optional)</label>
+                        <textarea name="correct_option" id="modelAnswer" rows="3" class="form-control bg-dark text-white border-secondary"
+                                  placeholder="Ideal answer for AI scoring"></textarea>
+                        <small class="text-muted">Used for similarity scoring in descriptive answers.</small>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-2"></i>Save Question
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Show/hide options based on question type
+    document.getElementById('questionType').addEventListener('change', function() {
+        const type = this.value;
+        document.getElementById('mcqOptions').style.display = type === 'mcq' ? 'block' : 'none';
+        document.getElementById('tfOptions').style.display = type === 'true_false' ? 'block' : 'none';
+        document.getElementById('descOptions').style.display = (type === 'descriptive' || type === 'short') ? 'block' : 'none';
+    });
+
+    // Clear modal for new question
+    function clearModal() {
+        document.getElementById('modalTitle').innerText = 'Add New Question';
+        document.getElementById('questionId').value = '';
+        document.getElementById('questionForm').action = "{% url 'question_management' exam.id %}";
+        document.getElementById('questionText').value = '';
+        document.getElementById('questionMarks').value = '5';
+        document.getElementById('questionType').value = 'mcq';
+        document.getElementById('questionType').dispatchEvent(new Event('change'));
+
+        // Clear MCQ fields
+        document.getElementById('optionA').value = '';
+        document.getElementById('optionB').value = '';
+        document.getElementById('optionC').value = '';
+        document.getElementById('optionD').value = '';
+        document.getElementById('correctOption').value = 'A';
+
+        // Clear TF
+        document.getElementById('tfCorrect').value = 'True';
+
+        // Clear descriptive
+        document.getElementById('modelAnswer').value = '';
+    }
+
+    // Edit question – fetch data and populate modal
+    function editQuestion(questionId) {
+        {% for question in questions %}
+            if (questionId === {{ question.id }}) {
+                document.getElementById('modalTitle').innerText = 'Edit Question';
+                document.getElementById('questionId').value = {{ question.id }};
+                document.getElementById('questionForm').action = "{% url 'question_management' exam.id %}";
+                document.getElementById('questionText').value = `{{ question.text|escapejs }}`;
+                document.getElementById('questionMarks').value = {{ question.marks }};
+                document.getElementById('questionType').value = '{{ question.question_type }}';
+                document.getElementById('questionType').dispatchEvent(new Event('change'));
+
+                // Set MCQ fields if applicable
+                {% if question.question_type == 'mcq' %}
+                    document.getElementById('optionA').value = `{{ question.option_a|default:''|escapejs }}`;
+                    document.getElementById('optionB').value = `{{ question.option_b|default:''|escapejs }}`;
+                    document.getElementById('optionC').value = `{{ question.option_c|default:''|escapejs }}`;
+                    document.getElementById('optionD').value = `{{ question.option_d|default:''|escapejs }}`;
+                    document.getElementById('correctOption').value = '{{ question.correct_option|default:'A' }}';
+                {% endif %}
+
+                {% if question.question_type == 'true_false' %}
+                    document.getElementById('tfCorrect').value = '{{ question.correct_option|default:'True' }}';
+                {% endif %}
+
+                {% if question.question_type == 'descriptive' or question.question_type == 'short' %}
+                    document.getElementById('modelAnswer').value = `{{ question.correct_option|default:''|escapejs }}`;
+                {% endif %}
+            }
+        {% endfor %}
+    }
+
+    // Trigger change on page load to set correct initial visibility
+    window.onload = function() {
+        document.getElementById('questionType').dispatchEvent(new Event('change'));
+    };
+</script>
+{% endblock %}

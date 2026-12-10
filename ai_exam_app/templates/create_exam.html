@@ -1,0 +1,373 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Create New Exam{% endblock %}
+
+{% block extra_css %}
+<style>
+    .question-card {
+        background: #1e1e1e;
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .remove-question {
+        cursor: pointer;
+        color: #dc3545;
+        float: right;
+    }
+    .option-row {
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card bg-black border-secondary shadow">
+            <div class="card-header bg-black border-secondary d-flex align-items-center">
+                <i class="fas fa-pen-alt fs-4 me-2 text-primary"></i>
+                <h2 class="h5 mb-0">Create New Examination with Questions</h2>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info d-flex justify-content-between align-items-center gap-3">
+                    <span>
+                        {% if billing.subscription_active %}
+                            <i class="fas fa-check-circle me-1"></i>Your 30-day teacher pass is active.
+                        {% else %}
+                            <i class="fas fa-gift me-1"></i>{{ billing.trial_remaining }} of {{ billing.trial_limit }} free exam creations left.
+                        {% endif %}
+                    </span>
+                    <a href="{% url 'teacher_payment' %}" class="alert-link text-nowrap">View plans</a>
+                </div>
+                <form method="POST" action="{% url 'create_exam' %}" id="examForm">
+                    {% csrf_token %}
+
+                    <!-- ========== BASIC EXAM DETAILS ========== -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Exam Title <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control bg-dark text-white border-secondary"
+                                   placeholder="e.g., Artificial Intelligence - Midterm" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Duration (minutes)</label>
+                            <input type="number" name="duration" class="form-control bg-dark text-white border-secondary" value="60" min="5">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description</label>
+                        <textarea name="description" rows="2" class="form-control bg-dark text-white border-secondary"
+                                  placeholder="Exam instructions, topics covered..."></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Scheduled Date & Time</label>
+                            <input type="datetime-local" name="start_time" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <p class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Total marks are calculated from the marks assigned to each question.</p>
+                        </div>
+                    </div>
+
+                    <!-- ========== AI PROCTORING SETTINGS ========== -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h5 class="mb-3"><i class="fas fa-robot me-2 text-info"></i>AI Proctoring Configuration</h5>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="ai_enabled" id="aiEnabled" checked>
+                            <label class="form-check-label" for="aiEnabled">Enable AI proctoring</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="face_detection" id="faceDetection" checked>
+                            <label class="form-check-label" for="faceDetection">Face detection & recognition</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="object_detection" id="objectDetection">
+                            <label class="form-check-label" for="objectDetection">Object detection (phone, book)</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="gaze_tracking" id="gazeTracking">
+                            <label class="form-check-label" for="gazeTracking">Gaze tracking</label>
+                        </div>
+                    </div>
+
+                    <!-- ========== TIMER CONFIGURATION ========== -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h5 class="mb-3"><i class="fas fa-hourglass-half me-2 text-warning"></i>Timer Configuration</h5>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="question_wise_timer" id="questionWiseTimer">
+                            <label class="form-check-label" for="questionWiseTimer">Enable question‑wise timer</label>
+                        </div>
+                        <div class="mb-2" id="timePerQuestionField" style="display: none;">
+                            <label class="form-label">Time per question (seconds)</label>
+                            <input type="number" name="time_per_question" class="form-control bg-dark text-white border-secondary" value="60" min="10" step="5">
+                        </div>
+                    </div>
+
+                    <!-- ========== CHEATING POLICY & AUTO TERMINATION ========== -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h5 class="mb-3"><i class="fas fa-exclamation-triangle me-2 text-warning"></i>Cheating Policy & Auto Termination</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Cheating Threshold (incidents)</label>
+                                <input type="number" name="cheating_threshold" class="form-control bg-dark text-white border-secondary" value="3" min="1">
+                                <small class="text-muted">Maximum allowed cheating incidents per student</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Time Window (minutes)</label>
+                                <input type="number" name="cheating_window" class="form-control bg-dark text-white border-secondary" value="5" min="1">
+                                <small class="text-muted">Time window to count incidents (rolling)</small>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" name="auto_terminate" id="autoTerminate" checked>
+                            <label class="form-check-label" for="autoTerminate">Automatically terminate student exam if threshold exceeded</label>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Auto-unpublish exam after (optional)</label>
+                                <input type="datetime-local" name="auto_unpublish_at" class="form-control bg-dark text-white border-secondary">
+                                <small class="text-muted">If set, exam will be automatically unpublished at this date/time</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== DYNAMIC QUESTIONS SECTION ========== -->
+                    <div class="mb-4">
+                        <div class="bg-dark p-3 rounded border border-info-subtle mb-4">
+                            <h5 class="mb-2"><i class="fas fa-wand-magic-sparkles me-2 text-info"></i>Draft questions with AI</h5>
+                            <p class="small text-muted">Generate a draft from a topic, then review and edit every question and answer before saving.</p>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-5">
+                                    <label for="aiTopic" class="form-label">Topic</label>
+                                    <input id="aiTopic" class="form-control bg-black text-white border-secondary" maxlength="240" placeholder="e.g. Photosynthesis and plant cells">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="aiLevel" class="form-label">Learner level</label>
+                                    <input id="aiLevel" class="form-control bg-black text-white border-secondary" maxlength="80" placeholder="e.g. Grade 10">
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="aiCount" class="form-label">Questions</label>
+                                    <select id="aiCount" class="form-select bg-black text-white border-secondary">
+                                        <option value="3">3</option><option value="5" selected>5</option><option value="8">8</option><option value="10">10</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="aiQuestionType" class="form-label">Type</label>
+                                    <select id="aiQuestionType" class="form-select bg-black text-white border-secondary">
+                                        <option value="mcq">Multiple choice</option>
+                                        <option value="true_false">True / false</option>
+                                        <option value="short">Short answer</option>
+                                        <option value="descriptive">Descriptive</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                                <button type="button" class="btn btn-outline-info" id="generateQuestionsButton" onclick="generateQuestionsWithAI()" {% if not ai_generation_enabled %}disabled{% endif %}>
+                                    <i class="fas fa-wand-magic-sparkles me-1"></i>Generate draft
+                                </button>
+                                <span id="aiGenerationStatus" class="small text-muted" aria-live="polite">
+                                    {% if not ai_generation_enabled %}Set OPENAI_API_KEY on the server to enable AI question drafts.{% else %}AI drafts are suggestions; review answers before publishing.{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0"><i class="fas fa-question-circle me-2 text-success"></i>Exam Questions</h5>
+                            <button type="button" class="btn btn-sm btn-success" onclick="addQuestion()">
+                                <i class="fas fa-plus"></i> Add Question
+                            </button>
+                        </div>
+                        <div id="questions-container">
+                            <!-- Questions will be inserted here by JavaScript -->
+                        </div>
+                        <small class="text-muted">At least one question is required.</small>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-flex gap-3 justify-content-end mt-4">
+                        <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-success px-5">
+                            <i class="fas fa-check-circle me-2"></i>Create Exam with Questions
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let questionCount = 0;
+
+    function addQuestion() {
+        questionCount++;
+        const container = document.getElementById('questions-container');
+        const questionDiv = document.createElement('div');
+        questionDiv.className = 'question-card';
+        questionDiv.id = `question-${questionCount}`;
+
+        questionDiv.innerHTML = `
+            <div class="remove-question" onclick="removeQuestion(${questionCount})">
+                <i class="fas fa-trash"></i> Remove
+            </div>
+            <h6>Question ${questionCount}</h6>
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <label class="form-label">Question Type</label>
+                    <select name="question_type_${questionCount}" class="form-select bg-dark text-white border-secondary"
+                            onchange="toggleOptions(${questionCount}, this.value)">
+                        <option value="mcq">Multiple Choice</option>
+                        <option value="descriptive">Descriptive</option>
+                        <option value="true_false">True/False</option>
+                        <option value="short">Short Answer</option>
+                    </select>
+                </div>
+                <div class="col-md-9 mb-2">
+                    <label class="form-label">Question Text</label>
+                    <input type="text" name="question_text_${questionCount}" class="form-control bg-dark text-white border-secondary"
+                           placeholder="Enter your question" required>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <label class="form-label">Marks</label>
+                    <input type="number" name="question_marks_${questionCount}" class="form-control bg-dark text-white border-secondary" value="5" min="1">
+                </div>
+            </div>
+            <div id="options-${questionCount}" class="mt-2">
+                <!-- MCQ options will be injected here -->
+            </div>
+        `;
+        container.appendChild(questionDiv);
+        // Default to MCQ – show options
+        toggleOptions(questionCount, 'mcq');
+    }
+
+    function removeQuestion(id) {
+        const question = document.getElementById(`question-${id}`);
+        if (question) question.remove();
+    }
+
+    function toggleOptions(questionId, type) {
+        const optionsDiv = document.getElementById(`options-${questionId}`);
+        if (type === 'mcq') {
+            optionsDiv.innerHTML = `
+                <div class="option-row">
+                    <label class="form-label">Option A</label>
+                    <input type="text" name="option_a_${questionId}" class="form-control bg-dark text-white border-secondary" placeholder="Option A">
+                </div>
+                <div class="option-row">
+                    <label class="form-label">Option B</label>
+                    <input type="text" name="option_b_${questionId}" class="form-control bg-dark text-white border-secondary" placeholder="Option B">
+                </div>
+                <div class="option-row">
+                    <label class="form-label">Option C</label>
+                    <input type="text" name="option_c_${questionId}" class="form-control bg-dark text-white border-secondary" placeholder="Option C">
+                </div>
+                <div class="option-row">
+                    <label class="form-label">Option D</label>
+                    <input type="text" name="option_d_${questionId}" class="form-control bg-dark text-white border-secondary" placeholder="Option D">
+                </div>
+                <div class="option-row">
+                    <label class="form-label">Correct Answer</label>
+                    <select name="correct_option_${questionId}" class="form-select bg-dark text-white border-secondary">
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                    </select>
+                </div>
+            `;
+        } else if (type === 'true_false') {
+            optionsDiv.innerHTML = `
+                <div class="option-row">
+                    <label class="form-label">Correct Answer</label>
+                    <select name="correct_option_${questionId}" class="form-select bg-dark text-white border-secondary">
+                        <option value="True">True</option>
+                        <option value="False">False</option>
+                    </select>
+                </div>
+            `;
+        } else {
+            // Descriptive or Short Answer – no options
+            optionsDiv.innerHTML = `
+                <div class="option-row">
+                    <label class="form-label">Model Answer (Optional)</label>
+                    <textarea name="correct_option_${questionId}" class="form-control bg-dark text-white border-secondary"
+                              rows="2" placeholder="Ideal answer for AI scoring"></textarea>
+                    <small class="text-muted">Used for similarity scoring in descriptive answers.</small>
+                </div>
+            `;
+        }
+    }
+
+    async function generateQuestionsWithAI() {
+        const topic = document.getElementById('aiTopic').value.trim();
+        const status = document.getElementById('aiGenerationStatus');
+        const button = document.getElementById('generateQuestionsButton');
+        if (!topic) {
+            status.textContent = 'Enter a topic first.';
+            return;
+        }
+        button.disabled = true;
+        status.textContent = 'Drafting questions…';
+        try {
+            const csrfToken = document.querySelector('#examForm [name=csrfmiddlewaretoken]').value;
+            const response = await fetch("{% url 'generate_questions' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    topic,
+                    level: document.getElementById('aiLevel').value.trim(),
+                    count: Number(document.getElementById('aiCount').value),
+                    question_type: document.getElementById('aiQuestionType').value
+                })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Question drafting failed.');
+
+            const container = document.getElementById('questions-container');
+            const onlyBlankDrafts = Array.from(container.querySelectorAll('.question-card')).every(card =>
+                !card.querySelector('input[name^="question_text_"]')?.value.trim()
+            );
+            if (onlyBlankDrafts) container.innerHTML = '';
+            for (const draft of result.questions) {
+                addQuestion();
+                const id = questionCount;
+                const typeSelect = document.querySelector(`[name="question_type_${id}"]`);
+                typeSelect.value = draft.type;
+                toggleOptions(id, draft.type);
+                document.querySelector(`[name="question_text_${id}"]`).value = draft.text;
+                document.querySelector(`[name="question_marks_${id}"]`).value = draft.marks;
+                if (draft.type === 'mcq') {
+                    for (const letter of ['A', 'B', 'C', 'D']) {
+                        document.querySelector(`[name="option_${letter.toLowerCase()}_${id}"]`).value = draft.choices[letter];
+                    }
+                    document.querySelector(`[name="correct_option_${id}"]`).value = draft.answer;
+                } else {
+                    document.querySelector(`[name="correct_option_${id}"]`).value = draft.answer;
+                }
+            }
+            status.textContent = `${result.questions.length} draft questions added. Review the questions, choices, and answers before creating the exam.`;
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            button.disabled = {% if ai_generation_enabled %}false{% else %}true{% endif %};
+        }
+    }
+
+    // Show/hide time per question field
+    document.getElementById('questionWiseTimer').addEventListener('change', function() {
+        document.getElementById('timePerQuestionField').style.display = this.checked ? 'block' : 'none';
+    });
+
+    // Add one question by default
+    window.onload = function() {
+        addQuestion();
+    };
+</script>
+{% endblock %}

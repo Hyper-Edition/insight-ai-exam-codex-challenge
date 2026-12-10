@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Teacher Management - Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-light"><i class="fas fa-chalkboard-teacher me-2 text-info"></i>Teacher Verification Panel</h2>
+    <span class="badge bg-warning text-dark p-3">{{ pending_count }} pending</span>
+</div>
+
+<div class="card bg-black border-secondary shadow">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Employee ID</th>
+                        <th>Department</th>
+                        <th>Registered On</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for teacher in teachers %}
+                    <tr>
+                        <td><i class="fas fa-user-tie me-2 text-primary"></i>{{teacher.full_name|default:teacher.username }}</td>
+                        <td>{{ teacher.email }}</td>
+                        <td><span class="badge bg-dark border border-light">{{ teacher.employee_id }}</span></td>
+                        <td>{{ teacher.department }}</td>
+                        <td><small>{{ teacher.created_at|date:"M d, Y" }}</small></td>
+                        <td>
+                            {% if teacher.is_verified %}
+                            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Verified</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark"><i
+                                    class="fas fa-hourglass-half me-1"></i>Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                {% if not teacher.is_verified %}
+                                <form method="post" action="{% url 'approve_teacher' teacher.id %}">{% csrf_token %}
+                                    <button type="submit" class="btn btn-success" title="Approve"><i class="fas fa-check"></i></button>
+                                </form>
+                                <button type="button" class="btn btn-outline-danger" title="Reject"
+                                    data-bs-toggle="modal" data-bs-target="#rejectModal{{ teacher.id }}">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                {% else %}
+                                <span class="btn btn-secondary disabled">—</span>
+                                {% endif %}
+                                <form method="post" action="{% url 'delete_teacher' teacher.id %}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('⚠️ Permanently delete teacher {{ teacher.full_name|default:teacher.username }}? This action cannot be undone.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Delete Permanently">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- Reject Modal -->
+                    <div class="modal fade" id="rejectModal{{ teacher.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content bg-dark text-white">
+                                <div class="modal-header border-secondary">
+                                    <h5 class="modal-title">Reject Teacher</h5>
+                                    <button type="button" class="btn-close btn-close-white"
+                                        data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Are you sure you want to reject <strong>{{ teacher.full_name }}</strong>?
+                                    This action cannot be undone.
+                                </div>
+                                <div class="modal-footer border-secondary">
+                                    <button type="button" class="btn btn-secondary"
+                                        data-bs-dismiss="modal">Cancel</button>
+                                    <form method="post" action="{% url 'reject_teacher' teacher.id %}">{% csrf_token %}
+                                        <button type="submit" class="btn btn-danger">Confirm Reject</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <i class="fas fa-user-slash fa-2x mb-2"></i>
+                            <p>No teacher registrations found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Verification Stats -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-users fa-2x text-info mb-2"></i>
+                <h5 class="card-title">Total Teachers</h5>
+                <p class="display-6">{{ total_teachers }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h5 class="card-title">Verified</h5>
+                <p class="display-6">{{ verified_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-black border-secondary">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                <h5 class="card-title">Pending</h5>
+                <p class="display-6">{{ pending_count }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

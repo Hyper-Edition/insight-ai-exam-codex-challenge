@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Student Management - Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-light"><i class="fas fa-user-graduate me-2 text-success"></i>Student Management</h2>
+    <div>
+        <input type="text" id="searchStudent" class="form-control bg-dark text-white border-secondary"
+            placeholder="🔍 Search by name or email" style="width: 300px;">
+    </div>
+</div>
+
+<div class="card bg-black border-secondary shadow">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0" id="studentTable">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>Reg. No.</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Semester</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td><span class="badge bg-dark border border-light">{{ student.registration_number }}</span>
+                        </td>
+                        <td><i class="fas fa-user me-2 text-primary"></i>{{ student.full_name|default:student.username}}</td>
+                        <td>{{ student.email }}</td>
+                        <td>{{ student.department }}</td>
+                        <td>Sem {{ student.semester }}</td>
+                        <td>
+                            {% if student.is_blocked %}
+                            <span class="badge bg-danger"><i class="fas fa-ban me-1"></i>Blocked</span>
+                            {% else %}
+                            <span class="badge bg-success"><i class="fas fa-check me-1"></i>Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                {% if student.is_blocked %}
+                                <form method="post" action="{% url 'unblock_student' student.id %}">{% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-success" title="Unblock"><i class="fas fa-unlock-alt"></i></button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{% url 'block_student' student.id %}" onsubmit="return confirm('Block this student? They will lose exam access.');">{% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger" title="Block"><i class="fas fa-lock"></i></button>
+                                </form>
+                                {% endif %}
+                                <!-- 🆕 DELETE BUTTON (always visible) -->
+                                <!-- ✅ SECURE DELETE – POST form with CSRF -->
+                                <form method="post" action="{% url 'delete_student' student.id %}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('⚠️ Permanently delete student {{ student.full_name|default:student.username }}? This action cannot be undone.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Delete Permanently">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <i class="fas fa-user-slash fa-2x mb-2"></i>
+                            <p>No student records.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Quick stats & bulk actions -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card bg-black border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-chart-pie me-2"></i>Student Statistics</h5>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <p class="text-muted mb-0">Total</p>
+                        <p class="h3">{{ total_students }}</p>
+                    </div>
+                    <div class="col-6">
+                        <p class="text-muted mb-0">Blocked</p>
+                        <p class="h3 text-danger">{{ blocked_count }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-black border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-tasks me-2"></i>Bulk Actions</h5>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'export_students_list' %}" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-file-export"></i> Export List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple client-side search
+    document.getElementById('searchStudent').addEventListener('keyup', function () {
+        let input = this.value.toLowerCase();
+        let rows = document.querySelectorAll('#studentTable tbody tr');
+        rows.forEach(row => {
+            let name = row.cells[1]?.innerText.toLowerCase() || '';
+            let email = row.cells[2]?.innerText.toLowerCase() || '';
+            row.style.display = name.includes(input) || email.includes(input) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}
