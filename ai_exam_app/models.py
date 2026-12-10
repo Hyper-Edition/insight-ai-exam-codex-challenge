@@ -110,6 +110,8 @@ class Exam(models.Model):
     start_time = models.DateTimeField()
     duration = models.IntegerField(default=60)
     total_marks = models.IntegerField(default=100)
+    target_department = models.CharField(max_length=100, blank=True, help_text="Optional department/class cohort allowed to take this exam")
+    target_semester = models.CharField(max_length=2, blank=True, choices=[('', 'All semesters')] + Student.SEMESTER_CHOICES)
 
     ai_enabled = models.BooleanField(default=True)
     face_detection = models.BooleanField(default=True)
@@ -193,6 +195,9 @@ class Answer(models.Model):
     ai_confidence = models.FloatField(blank=True, null=True)
     teacher_score = models.FloatField(blank=True, null=True)
     feedback = models.TextField(blank=True, null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["attempt", "question"], name="unique_answer_per_attempt_question")]
 
     def __str__(self):
         return f"{self.attempt.student} - {self.question.id}"

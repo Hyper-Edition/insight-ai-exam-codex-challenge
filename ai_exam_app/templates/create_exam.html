@@ -63,6 +63,15 @@
                                   placeholder="Exam instructions, topics covered..."></textarea>
                     </div>
 
+                    <div class="row bg-dark p-3 rounded border border-secondary mb-4 mx-0">
+                        <div class="col-12"><h5 class="mb-2"><i class="bi bi-people me-2 text-info"></i>Assign to a class <span class="text-muted fs-6">(optional)</span></h5>
+                            <p class="small text-muted">Leave both fields open for a school-wide exam. Assigned exams require a matching student profile.</p></div>
+                        <div class="col-md-6 mb-2"><label class="form-label" for="targetDepartment">Department or class</label>
+                            <input id="targetDepartment" name="target_department" maxlength="100" class="form-control bg-black text-white border-secondary" placeholder="e.g. Computer Science"></div>
+                        <div class="col-md-6 mb-2"><label class="form-label" for="targetSemester">Semester</label>
+                            <select id="targetSemester" name="target_semester" class="form-select bg-black text-white border-secondary"><option value="">All semesters</option><option value="1">1st Semester</option><option value="2">2nd Semester</option><option value="3">3rd Semester</option><option value="4">4th Semester</option><option value="5">5th Semester</option><option value="6">6th Semester</option><option value="7">7th Semester</option><option value="8">8th Semester</option></select></div>
+                    </div>
+
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold">Scheduled Date & Time</label>

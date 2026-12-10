@@ -27,6 +27,7 @@
             <div class="card-body">
                 <form id="examForm" method="post" action="{% url 'submit_exam' exam.id %}">
                     {% csrf_token %}
+                    <p class="small text-muted" aria-live="polite">Answers save automatically. <span id="saveStatus">Restored saved answers, if available.</span></p>
                     {% for question in questions %}
                     <div class="question-card mb-4 pb-3 border-bottom border-secondary{% if exam.question_wise_timer and not forloop.first %} d-none{% endif %}" data-question-index="{{ forloop.counter0 }}">
                         <div class="d-flex justify-content-between">
@@ -38,36 +39,36 @@
                         {% if question.question_type == 'mcq' %}
                             <div class="options">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="A" id="q{{ question.id }}_a">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="A" id="q{{ question.id }}_a" {% if question.saved_answer == 'A' %}checked{% endif %}>
                                     <label class="form-check-label" for="q{{ question.id }}_a">A. {{ question.option_a }}</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="B" id="q{{ question.id }}_b">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="B" id="q{{ question.id }}_b" {% if question.saved_answer == 'B' %}checked{% endif %}>
                                     <label class="form-check-label" for="q{{ question.id }}_b">B. {{ question.option_b }}</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="C" id="q{{ question.id }}_c">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="C" id="q{{ question.id }}_c" {% if question.saved_answer == 'C' %}checked{% endif %}>
                                     <label class="form-check-label" for="q{{ question.id }}_c">C. {{ question.option_c }}</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="D" id="q{{ question.id }}_d">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="D" id="q{{ question.id }}_d" {% if question.saved_answer == 'D' %}checked{% endif %}>
                                     <label class="form-check-label" for="q{{ question.id }}_d">D. {{ question.option_d }}</label>
                                 </div>
                             </div>
                         {% elif question.question_type == 'true_false' %}
                             <div class="options">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="True" id="q{{ question.id }}_true">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="True" id="q{{ question.id }}_true" {% if question.saved_answer == 'True' %}checked{% endif %}>
                                     <label class="form-check-label" for="q{{ question.id }}_true">True</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="False" id="q{{ question.id }}_false">
+                                    <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="False" id="q{{ question.id }}_false" {% if question.saved_answer == 'False' %}checked{% endif %}>
                                     <label class="form-check-label" for="q{{ question.id }}_false">False</label>
                                 </div>
                             </div>
                         {% else %}
                             <div class="form-group">
-                                <textarea class="form-control bg-dark text-white border-secondary" name="question_{{ question.id }}" rows="3" placeholder="Write your answer here..."></textarea>
+                                <textarea class="form-control bg-dark text-white border-secondary" name="question_{{ question.id }}" rows="3" placeholder="Write your answer here...">{{ question.saved_answer }}</textarea>
                             </div>
                         {% endif %}
                     </div>
@@ -134,6 +135,31 @@ const video = document.getElementById('video');
 const canvas = document.getElementById('canvas');
 let cameraStream = null;
 let submissionStarted = false;
+const saveStatus = document.getElementById('saveStatus');
+const pendingSaves = new Map();
+function saveAnswer(field) {
+    const questionId = Number(field.name.replace('question_', ''));
+    const answer = field.type === 'radio'
+        ? (document.querySelector(`input[name="${field.name}"]:checked`) || {}).value || ''
+        : field.value;
+    clearTimeout(pendingSaves.get(questionId));
+    pendingSaves.set(questionId, setTimeout(async () => {
+        saveStatus.textContent = 'Saving…';
+        try {
+            const response = await fetch('{% url "autosave_exam_answer" exam.id %}', {
+                method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+                body: JSON.stringify({question_id: questionId, answer})
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Could not save answer');
+            saveStatus.textContent = `All changes saved at ${data.saved_at}`;
+        } catch (error) { saveStatus.textContent = 'Connection issue. Your answer will retry when you edit it again.'; }
+    }, field.type === 'radio' ? 0 : 650));
+}
+document.querySelectorAll('#examForm input[type="radio"], #examForm textarea').forEach(field => {
+    field.addEventListener('change', () => saveAnswer(field));
+    if (field.tagName === 'TEXTAREA') field.addEventListener('input', () => saveAnswer(field));
+});
 
 async function initCamera() {
     try {

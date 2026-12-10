@@ -1021,7 +1021,9 @@ def student_dashboard(request):
     student = get_object_or_404(models.Student, username=request.session["username"])
     now = timezone.now()
     completed_exam_ids = models.ExamAttempt.objects.filter(student=student, completed=True).values_list("exam_id", flat=True)
-    available_exams = models.Exam.objects.filter(is_published=True, is_disabled=False).exclude(id__in=completed_exam_ids)
+    available_exams = models.Exam.objects.filter(is_published=True, is_disabled=False).filter(
+        models.Q(target_department="") | models.Q(target_department__iexact=student.department)
+    ).filter(models.Q(target_semester="") | models.Q(target_semester=student.semester)).exclude(id__in=completed_exam_ids)
     active_exams = [e for e in available_exams if e.is_active()]
     upcoming_exams = available_exams.filter(start_time__gt=now).order_by("start_time")[:5]
     next_exam = upcoming_exams.first()
@@ -1100,6 +1102,26 @@ def teacher_dashboard(request):
         "now": now,
     }
     return render(request, "teacher_dashboard.html", context)
+
+@require_role("teacher")
+def export_exam_gradebook(request, exam_id):
+    teacher = get_object_or_404(models.Teacher, username=request.session["username"])
+    exam = get_object_or_404(models.Exam, id=exam_id, teacher=teacher)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="exam-{exam.id}-gradebook.csv"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(["Student", "Registration number", "Roll number", "Department", "Semester", "Score", "Total marks", "Percentage", "Started at", "Submitted"])
+    attempts = models.ExamAttempt.objects.filter(exam=exam, completed=True).select_related("student").order_by("student__full_name")
+    for attempt in attempts:
+        percentage = (attempt.total_score / exam.total_marks * 100) if exam.total_marks else 0
+        writer.writerow([
+            attempt.student.full_name, attempt.student.registration_number, attempt.student.roll_number,
+            attempt.student.department, attempt.student.semester, attempt.total_score, exam.total_marks,
+            f"{percentage:.1f}%", timezone.localtime(attempt.started_at).isoformat(),
+            "Yes" if attempt.completed else "No",
+        ])
+    return response
 
 @require_role("teacher")
 def export_violations_report(request):
@@ -1233,6 +1255,8 @@ def create_exam(request):
             teacher=teacher,
             duration=duration,
             start_time=scheduled_start,
+            target_department=request.POST.get("target_department", "").strip()[:100],
+            target_semester=request.POST.get("target_semester", "").strip(),
             ai_enabled=checkbox_to_bool(request.POST.get("ai_enabled")),
             face_detection=checkbox_to_bool(request.POST.get("face_detection")),
             object_detection=checkbox_to_bool(request.POST.get("object_detection")),
@@ -1795,6 +1819,11 @@ def evaluation(request, attempt_id):
     })
 
 # ==================== STUDENT: EXAM TAKING ====================
+def student_can_take_exam(student, exam):
+    return (not exam.target_department or exam.target_department.casefold() == student.department.casefold()) and (
+        not exam.target_semester or exam.target_semester == student.semester
+    )
+
 @require_role("student")
 def enter_exam_code(request):
     if request.method == "POST":
@@ -1808,6 +1837,8 @@ def enter_exam_code(request):
             if not exam.is_published or exam.is_disabled:
                 return render(request, "enter_exam_code.html", {"error": "Exam not available."})
             student = models.Student.objects.get(username=request.session["username"])
+            if not student_can_take_exam(student, exam):
+                return render(request, "enter_exam_code.html", {"error": "This exam is assigned to a different class or department."})
             attempt = models.ExamAttempt.objects.filter(student=student, exam=exam).first()
             if attempt and attempt.completed:
                 return render(request, "enter_exam_code.html", {"error": "You have already completed this exam."})
@@ -1825,6 +1856,8 @@ def exam_page(request, exam_id):
         exam.save()
         return render(request, "exam.html", {"error": "This exam has expired.", "exam": exam})
     student = get_object_or_404(models.Student, username=request.session["username"])
+    if not student_can_take_exam(student, exam):
+        return render(request, "exam.html", {"error": "This exam is assigned to a different class or department.", "exam": exam})
     if not exam.is_active():
         return render(request, "exam.html", {
             "error": "This exam is no longer active.",
@@ -1835,12 +1868,35 @@ def exam_page(request, exam_id):
     if attempt.completed:
         return redirect("result_page", exam_id=exam.id)
     questions = exam.questions.all()
+    saved_answers = {answer.question_id: answer.answer_text for answer in attempt.answers.all()}
+    for question in questions:
+        question.saved_answer = saved_answers.get(question.id, "")
     return render(request, "exam.html", {
         "exam": exam,
         "questions": questions,
         "student": student,
         "attempt": attempt,
     })
+
+@require_role("student")
+@require_POST
+def autosave_exam_answer(request, exam_id):
+    exam = get_object_or_404(models.Exam, id=exam_id, is_published=True, is_disabled=False)
+    student = get_object_or_404(models.Student, username=request.session["username"])
+    if not student_can_take_exam(student, exam):
+        return JsonResponse({"error": "This exam is assigned to a different class or department."}, status=403)
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+        question_id = int(payload.get("question_id"))
+        answer_text = str(payload.get("answer", ""))[:12000]
+    except (json.JSONDecodeError, UnicodeDecodeError, TypeError, ValueError):
+        return JsonResponse({"error": "Invalid answer data."}, status=400)
+    attempt = get_object_or_404(models.ExamAttempt, student=student, exam=exam, completed=False)
+    if not exam.is_active() or timezone.now() > attempt.started_at + timedelta(minutes=exam.duration):
+        return JsonResponse({"error": "The exam is no longer accepting answers."}, status=409)
+    question = get_object_or_404(models.Question, id=question_id, exam=exam)
+    models.Answer.objects.update_or_create(attempt=attempt, question=question, defaults={"answer_text": answer_text})
+    return JsonResponse({"saved": True, "saved_at": timezone.localtime().strftime("%H:%M:%S")})
 
 @require_role("student")
 @require_POST
@@ -1851,7 +1907,7 @@ def submit_exam(request, exam_id):
     if attempt.completed:
         return redirect("result_page", exam_id=exam.id)
     now = timezone.now()
-    if now < exam.start_time or now > exam.end_time + timedelta(seconds=30):
+    if now < exam.start_time or now > min(exam.end_time, attempt.started_at + timedelta(minutes=exam.duration)) + timedelta(seconds=30):
         messages.error(request, "This exam is no longer accepting submissions.")
         return redirect("exam_page", exam_id=exam.id)
 
@@ -1862,11 +1918,12 @@ def submit_exam(request, exam_id):
         total_score = 0
         for question in exam.questions.all():
             answer_text = request.POST.get(f"question_{question.id}", "").strip()
-            answer = models.Answer(
-                attempt=attempt,
-                question=question,
-                answer_text=answer_text,
+            answer, _ = models.Answer.objects.get_or_create(
+                attempt=attempt, question=question,
+                defaults={"answer_text": answer_text},
             )
+            if answer.pk and answer.answer_text != answer_text:
+                answer.answer_text = answer_text
             if question.question_type in {"mcq", "true_false"}:
                 answer.ai_score = question.marks if answer_text == question.correct_option else 0
             else:
@@ -1908,7 +1965,9 @@ def exam_list(request):
     student = get_object_or_404(models.Student, username=request.session["username"])
     now = timezone.now()
     completed_ids = models.ExamAttempt.objects.filter(student=student, completed=True).values_list("exam_id", flat=True)
-    exams = models.Exam.objects.filter(is_published=True, is_disabled=False).exclude(id__in=completed_ids).order_by("start_time")
+    exams = models.Exam.objects.filter(is_published=True, is_disabled=False).filter(
+        Q(target_department="") | Q(target_department__iexact=student.department)
+    ).filter(Q(target_semester="") | Q(target_semester=student.semester)).exclude(id__in=completed_ids).order_by("start_time")
     total = exams.count()
     active = sum(1 for e in exams if e.is_active())
     upcoming = exams.filter(start_time__gt=now).count()

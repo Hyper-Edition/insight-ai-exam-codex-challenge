@@ -63,6 +63,7 @@ urlpatterns = [
     path('teacher/question/<int:question_id>/edit/', views.edit_question, name='edit_question'),
     path('teacher/question/<int:question_id>/delete/', views.delete_question, name='delete_question'),
     path('teacher/exam/<int:exam_id>/edit/', views.edit_exam, name='edit_exam'),
+    path('teacher/exam/<int:exam_id>/gradebook.csv', views.export_exam_gradebook, name='export_exam_gradebook'),
     path('teacher/exam/<int:exam_id>/delete/', views.delete_exam, name='delete_exam'),
     path('teacher/violation-analytics/', views.violation_analytics, name='violation_analytics'),
     # Teacher: Export Reports
@@ -72,6 +73,7 @@ urlpatterns = [
     path('student/enter-exam/', views.enter_exam_code, name='enter_exam_code'),
     path('exam/<int:exam_id>/', views.exam_page, name='exam_page'),
     path('exam/<int:exam_id>/submit/', views.submit_exam, name='submit_exam'),
+    path('exam/<int:exam_id>/autosave/', views.autosave_exam_answer, name='autosave_exam_answer'),
     path('exam/<int:exam_id>/result/', views.result_page, name='result_page'),
     path('student/exam-list/', views.exam_list, name='exam_list'),
     path('student/results/', views.results_overview, name='results_overview'),

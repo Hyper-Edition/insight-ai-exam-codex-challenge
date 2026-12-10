@@ -6,6 +6,7 @@ INSIGHT is a Django web application for teachers to create and share online exam
 
 - **Teacher workspace:** create exams and questions, schedule and publish them, manage submissions, review monitoring alerts, and grade written answers.
 - **Student workspace:** register and sign in, join by teacher-issued code or direct exam link, take timed exams, and view/download score history.
+- **Classroom workflows:** assign an exam to a department and semester, autosave student answers for recovery after a refresh or connection interruption, and export a per-exam CSV gradebook for school records.
 - **AI support:** draft questions from a topic through the OpenAI API; optional face, gaze, object, and browser-event monitoring can flag activity for teacher review.
 - **Teacher trial and billing:** the first 10 exam creations are free. After that, a teacher can use a single-exam credit or a 30-day pass. The pass is prepaid and renewed manually.
 - **Payment checkout:** Razorpay order creation and payment-signature verification. Credits or a pass are only activated after the server verifies the payment signature.
