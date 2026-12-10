@@ -27,6 +27,6 @@ scipy==1.15.1
 # Reports and utilities
 openpyxl==3.1.5
 xhtml2pdf==0.2.15
-reportlab==4.2.5
+reportlab==4.0.9
 requests==2.32.3
 pytz==2024.2
