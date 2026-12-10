@@ -25,9 +25,9 @@ services:
           name: insight-exam-db
           property: connectionString
       - key: REQUIRE_FACE_LOGIN
-        value: "false"
+        value: "true"
       - key: VISION_FEATURES_ENABLED
-        value: "false"
+        value: "true"
       - key: TIME_ZONE
         value: Asia/Kolkata
       - key: ADMIN_USERNAME

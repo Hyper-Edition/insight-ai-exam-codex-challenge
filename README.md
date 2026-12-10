@@ -15,7 +15,7 @@ AI drafts and proctoring signals are suggestions for teacher review. They should
 
 ## Local setup
 
-The project uses Python 3.10. The regular dependency set includes optional computer-vision components; the included dlib wheel is for 64-bit Windows with Python 3.10. The lighter `requirements-hosting.txt` profile omits those components.
+The project uses Python 3.10 for the supported Windows setup. Both dependency files include the original proctoring stack: face verification, face-count detection, YOLO object detection, gaze tracking, and browser-event monitoring. The included dlib wheel is for 64-bit Windows with Python 3.10. Other operating systems may need a platform-specific dlib installation.
 
 ```powershell
 python -m venv .venv
@@ -23,15 +23,16 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Set a private `SECRET_KEY` and `ADMIN_PASSWORD` in `.env`. For the supported Windows setup, install dlib before the remaining packages:
+Set a private `SECRET_KEY` and `ADMIN_PASSWORD` in `.env`. For the supported Windows setup, install the included dlib wheel, then the application packages:
 
 ```powershell
-python -m pip install -r requirements-hosting.txt
+python -m pip install .\dlib-19.22.99-cp310-cp310-win_amd64.whl
+python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver
 ```
 
-To enable local face, gaze, and object detection, install the platform-specific computer-vision packages from `requirements.txt` and set `VISION_FEATURES_ENABLED=true` in `.env`.
+`VISION_FEATURES_ENABLED=true` makes proctoring choices available when teachers create exams. Face checks are enabled for student sign-in by default in `.env.example`; set `REQUIRE_FACE_LOGIN=false` if you want password-only sign-in. Students need to allow camera access for the exam checks selected by their teacher. Alerts are review aids, not automated findings of misconduct.
 
 Open <http://127.0.0.1:8000/>. SQLite is used locally by default. Webcam access requires browser permission and a secure context (localhost or HTTPS).
 
@@ -51,9 +52,9 @@ Prices are configurable through `TEACHER_EXAM_PRICE_PAISE` and `TEACHER_MONTHLY_
 
 ## Deployment
 
-The repository includes a Render Blueprint in `render.yaml` for a free demo deployment. It uses PostgreSQL and WhiteNoise for static assets. The blueprint generates a custom admin password; retrieve it from the Render service environment settings. Add `OPENAI_API_KEY` there to enable AI question drafts. Keep `.env` and all service keys out of Git. Face login and computer-vision monitoring are optional and off in the lightweight hosting profile.
+The repository includes a Render Blueprint in `render.yaml`. It installs the full proctoring stack and enables the original exam monitoring methods. The blueprint uses PostgreSQL and WhiteNoise for static assets and generates an admin password; retrieve it from the Render service environment settings. Add `OPENAI_API_KEY` there to enable AI question drafts. Keep `.env` and all service keys out of Git.
 
-Render's free web service sleeps after 15 minutes of inactivity and loses local files when it restarts. Its free PostgreSQL database expires after 30 days. Treat this as a public demo only; do not enter real student or customer data. Email notifications use the optional SMTP settings in `.env.example`.
+Render's free web service sleeps after inactivity. Its free PostgreSQL database expires after 30 days, and local media files (including face-enrollment photos and alert screenshots) are temporary. Use durable private media storage and a persistent database before collecting real user data. Email notifications use the optional SMTP settings in `.env.example`.
 
 ## Project map
 
