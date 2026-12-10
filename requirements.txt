@@ -1,11 +1,11 @@
 # Web application
-Django==5.1.5
-djangorestframework==3.16.1
-gunicorn==21.2.0
-daphne==4.1.2
+Django==5.2.17
+djangorestframework==3.18.2
+gunicorn==22.0.0
+daphne==4.2.2
 whitenoise==6.6.0
 dj-database-url==2.1.0
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 
 # Database and live monitoring
 psycopg2-binary==2.9.10
@@ -21,12 +21,12 @@ mediapipe==0.10.18
 ultralytics==8.3.40
 Pillow==11.1.0
 numpy==1.26.4
-scikit-learn==1.4.0
+scikit-learn==1.5.0
 scipy==1.15.1
 
 # Reports and utilities
 openpyxl==3.1.5
-xhtml2pdf==0.2.15
+xhtml2pdf==0.2.17
 reportlab==4.0.9
-requests==2.32.3
+requests==2.33.0
 pytz==2024.2
